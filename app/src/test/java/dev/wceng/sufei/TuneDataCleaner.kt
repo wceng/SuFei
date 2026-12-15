@@ -4,9 +4,15 @@ import dev.wceng.sufei.data.model.Tune
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 
+/**
+ * 数据清洗脚本（手动运行）：会重写 src/main/assets 下的词牌数据。
+ * @Ignore 防止 testDebugUnitTest 误触发；需要清洗数据时移除本注解后运行。
+ */
+@Ignore("数据清洗脚本，默认跳过，防止误触发重写 assets")
 class TuneDataCleaner {
 
     private val json = Json {

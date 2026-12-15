@@ -25,3 +25,6 @@ keystore.properties
 
 # Claude Code internal working files
 /.artifacts/
+
+# 数据脚本生成的原始数据
+app/src/test/resources/

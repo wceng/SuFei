@@ -3,9 +3,15 @@ package dev.wceng.sufei
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 
+/**
+ * 数据提取脚本（手动运行）：会写出 test/resources/raw_poems_extracted.jsonl（数百 MB）。
+ * @Ignore 防止 testDebugUnitTest 误触发；需要提取时移除本注解后运行。
+ */
+@Ignore("数据提取脚本，默认跳过，防止误触发写出大文件")
 class RawDataExtractor {
 
     private val json = Json {

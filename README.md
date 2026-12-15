@@ -8,11 +8,11 @@
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" />
 </p>
 
-**素扉**（SuFei）是一款基于 **Material 3** 设计规范的极简中国传统诗词应用。它不只是一个工具，更是一个宁静的数字阅读空间。
+素扉（SuFei）是一款遵循 **Material 3** 设计规范的极简古诗词阅读应用，内置二十余万首诗词，离线可用。它不追求功能堆砌，只想让人安静地读上几首。
 
 ---
 
-## 📸 视觉预览 (Screenshots)
+## 界面预览
 
 <p align="center">
   <img src="screenshots/home.png" width="20%" />
@@ -28,42 +28,42 @@
 </p>
 
 > [!TIP]
-> **设计特色**：首页采用传统**竖排布局**，配合衬线字体与妃红印章，还原古籍美学。全站支持 **Material You** 动态色彩。
+> 首页采用传统竖排布局，配合衬线字体与妃红印章，还原古籍的阅读氛围；应用内支持 **Material You** 动态取色。
 
 ---
 
-## ✨ 核心特性
+## 功能
 
-- 🏛️ **现代架构**：遵循 Clean Architecture 规范，代码分层清晰，易于维护和扩展。
-- 📖 **沉浸式阅读**：宣纸质感背景与衬线字体，排版随诗词长短句自动适配，自然舒适。
-- 🎙️ **随心朗读**：接入系统 TTS 引擎，支持全文朗读与逐句高亮，感受诗词的韵律之美。
-- 📅 **诗词偶遇**：首页采用灵动的无限卡片堆栈设计，每一次划动都是一场与高质量经典诗词的不期而遇。
-- 🔍 **万卷搜寻**：通过朝代、词牌、标签三级过滤，快速定位心仪的诗词。
-- 🎭 **文体感知**：自动识别诗、词、曲不同体裁，对词作优先展示其结尾精华句。
-- 🎨 **优雅动效**：页面切换采用淡入淡出过渡，原生支持 Android 13+ 预测性返回手势。
-- 🏠 **桌面小组件**：提供"每日一言"与"枕边诗"两种小组件，让诗词融入日常。
+- **架构**：遵循 Clean Architecture，代码分层清晰，方便维护与扩展。
+- **阅读**：宣纸质感背景与衬线字体，排版随诗词长短句自动适配，读起来自然舒适。
+- **朗读**：接入系统 TTS，支持全文朗读与逐句高亮。
+- **随机偶遇**：首页是无限卡片堆栈，每次滑动都可能翻到一首没读过的诗。
+- **检索**：按朝代、词牌、标签三级过滤，快速定位。
+- **文体感知**：自动识别诗、词、曲，词作优先展示结尾的精华句。
+- **动效**：页面切换采用淡入淡出，原生支持 Android 13+ 预测性返回手势。
+- **桌面小组件**：「每日一言」与「枕边诗」，把诗放在桌面上，随时看一眼。
 
 ---
 
-## 📚 数据集 (Dataset)
+## 诗词库
 
-本应用内置了涵盖二十万余首作品的本地诗词库，支持离线查阅：
+数据全部内置，支持离线查阅：
 
-- 📜 **体裁丰富**：诗、词、曲、文言文等，一应俱全。
-- 🏛️ **通览古今**：从先秦到近现代，跨越各朝各代。
-- 👤 **万名诗人**：收录了 10,000 余位文学家的生平与代表作。
-- 🏷️ **精细分类**：上千个意境标签与词牌分类，让你总能找到想要的。
+- 诗、词、曲、文言文等体裁都有收录。
+- 从先秦到近现代，跨越各朝各代。
+- 收录 10,000 余位文学家的生平与代表作。
+- 上千个意境标签与词牌分类，检索时按需筛选。
 
 > 数据来源：[Poetry_CN - OpenDataLab](https://opendatalab.org.cn/ABear/Poetry_CN)、[poems-db - GitHub](https://github.com/yxcs/poems-db)
 
 ---
 
-## 🛠️ 技术栈 (Tech Stack)
+## 技术栈
 
-| 维度 | 技术选型 |
+| 模块 | 选型 |
 | :--- | :--- |
 | **UI** | Jetpack Compose (1.7+) |
-| **Navigation** | Navigation 3  |
+| **Navigation** | Navigation 3 |
 | **Splash** | Core SplashScreen API |
 | **DI** | Hilt |
 | **Database** | Room |
@@ -72,25 +72,23 @@
 
 ---
 
-## 📥 下载 (Download)
+## 下载
 
-您可以从以下渠道获取最新版本：
-
-- **GitHub Releases**: [点击前往](https://github.com/wceng/SuFei/releases)
-- **F-Droid**: [在 F-Droid 上获取](https://f-droid.org/zh_Hans/packages/dev.wceng.sufei/)
+- **GitHub Releases**：[前往 Releases](https://github.com/wceng/SuFei/releases)
+- **F-Droid**：[在 F-Droid 上获取](https://f-droid.org/zh_Hans/packages/dev.wceng.sufei/)
 
 ---
 
-## 🚀 快速开始
+## 从源码构建
 
-1. **环境**：Android Studio 版本为最新即可。
-2. **克隆**：`git clone https://github.com/wceng/SuFei.git`
-3. **运行**：本项目使用 `libs.versions.toml` 管理依赖，直接 Sync Gradle 即可运行。
+1. 使用最新版 Android Studio。
+2. 克隆仓库：`git clone https://github.com/wceng/SuFei.git`
+3. 依赖由 `libs.versions.toml` 管理，Sync Gradle 后即可运行。
 
 ---
 
-## 📄 开源协议
+## 许可证
 
-本项目基于 **MIT License** 开源。欢迎任何形式的 PR 和 Issue！
+本项目以 [MIT License](LICENSE) 开源。欢迎提交 Issue 或 PR。
 
 ---
