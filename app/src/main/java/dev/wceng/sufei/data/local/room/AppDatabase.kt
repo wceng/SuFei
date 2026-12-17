@@ -1,10 +1,12 @@
 package dev.wceng.sufei.data.local.room
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import dev.wceng.sufei.data.local.room.entity.PoemDraftEntity
 import dev.wceng.sufei.data.local.room.entity.PoemEntity
 import dev.wceng.sufei.data.local.room.entity.PoetEntity
 import dev.wceng.sufei.data.local.room.entity.TagEntity
@@ -19,14 +21,20 @@ import kotlinx.serialization.json.Json
         PoemEntity::class, 
         TagEntity::class, 
         PoetEntity::class, 
-        TuneEntity::class
+        TuneEntity::class,
+        PoemDraftEntity::class
     ],
-    version = 9,
-    exportSchema = true
+    version = 11,
+    exportSchema = true,
+    autoMigrations = [
+        AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11)
+    ]
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun poemDao(): PoemDao
+    abstract fun poemDraftDao(): PoemDraftDao
     abstract fun tagDao(): TagDao
     abstract fun poetDao(): PoetDao
     abstract fun tuneDao(): TuneDao

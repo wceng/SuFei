@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +25,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import dev.wceng.sufei.R
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.ui.components.DraggableCard
+import dev.wceng.sufei.ui.theme.FeihongColor
 import dev.wceng.sufei.ui.theme.NotoSerifSC
 import dev.wceng.sufei.util.PoemExtractor
 
@@ -164,7 +164,7 @@ private fun HomeContent(
                     Icon(
                         imageVector = if (currentPoem.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = stringResource(R.string.action_favorite),
-                        tint = if (currentPoem.isFavorite) Color(0xFFE09E87) else MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                        tint = if (currentPoem.isFavorite) FeihongColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(
                             alpha = 0.4f
                         )
                     )
@@ -221,7 +221,7 @@ private fun PoemCardContent(
                 Box(
                     modifier = Modifier
                         .width(IntrinsicSize.Min)
-                        .border(0.8.dp, Color(0xFFE09E87))
+                        .border(0.8.dp, FeihongColor)
                         .padding(horizontal = 3.dp, vertical = 5.dp)
                 ) {
                     VerticalText(
@@ -229,7 +229,7 @@ private fun PoemCardContent(
                         spacing = 2.dp,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontFamily = NotoSerifSC,
-                            color = Color(0xFFE09E87),
+                            color = FeihongColor,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
                         )

@@ -18,6 +18,7 @@ import dev.wceng.sufei.ui.navigation.Detail
 import dev.wceng.sufei.ui.navigation.EntryProviderInstaller
 import dev.wceng.sufei.ui.navigation.Explore
 import dev.wceng.sufei.ui.navigation.Home
+import dev.wceng.sufei.ui.navigation.NavigationResult
 import dev.wceng.sufei.ui.navigation.Navigator
 import dev.wceng.sufei.ui.navigation.PoetDetail
 import dev.wceng.sufei.ui.navigation.PoetWorks
@@ -35,6 +36,7 @@ import dev.wceng.sufei.ui.screens.poetworks.PoetWorksScreen
 import dev.wceng.sufei.ui.screens.poetworks.PoetWorksViewModel
 import dev.wceng.sufei.ui.screens.settings.SettingsScreen
 import dev.wceng.sufei.ui.screens.write.WritePoemScreen
+import dev.wceng.sufei.ui.screens.write.WritePoemViewModel
 
 /**
  * 屏幕路由注册模块
@@ -142,8 +144,13 @@ object ScreensModule {
                     navigator.goTo(Detail(poemId))
                 },
                 onWritePoemClick = {
-                    navigator.goTo(WritePoem)
-                }
+                    navigator.goTo(WritePoem())
+                },
+                onEditPoemClick = { poemId ->
+                    navigator.goTo(WritePoem(poemId))
+                },
+                navigationResults = navigator.results,
+                onNavigationResultConsumed = navigator::consumeResult
             )
         }
     }
@@ -217,9 +224,22 @@ object ScreensModule {
                             animationSpec = tween(400),
                             targetOffsetY = { it / 10 }) + fadeOut())
             }
-        ) {
+        ) { key ->
+            val viewModel = hiltViewModel<WritePoemViewModel, WritePoemViewModel.Factory>(
+                key = key.toString(),
+                creationCallback = { factory -> factory.create(key) }
+            )
             WritePoemScreen(
-                onBack = { navigator.goBack() }
+                onBack = { navigator.goBack() },
+                onSaved = { poemId ->
+                    navigator.goBack(
+                        NavigationResult.PoemSaved(
+                            poemId = poemId,
+                            isEdit = key.poemId != null
+                        )
+                    )
+                },
+                viewModel = viewModel
             )
         }
     }

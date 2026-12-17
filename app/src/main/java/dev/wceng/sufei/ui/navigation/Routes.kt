@@ -32,4 +32,4 @@ data class PoetDetail(val id: String)
 data class PoetWorks(val poetName: String)
 
 @Serializable
-object WritePoem
+data class WritePoem(val poemId: String? = null)

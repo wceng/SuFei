@@ -1,5 +1,6 @@
 package dev.wceng.sufei.ui.screens.write
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -17,12 +18,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Drafts
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Label
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -30,13 +37,14 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -47,33 +55,39 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.wceng.sufei.R
+import dev.wceng.sufei.data.model.PoemDraft
+import dev.wceng.sufei.data.model.PoemDraftItem
+import dev.wceng.sufei.ui.components.SuFeiSearchField
+import dev.wceng.sufei.ui.components.SwipeAction
+import dev.wceng.sufei.ui.components.SwipeActionsRow
+import dev.wceng.sufei.ui.theme.FeihongColor
 import dev.wceng.sufei.ui.theme.NotoSerifSC
-import dev.wceng.sufei.ui.theme.SuFeiTheme
+import dev.wceng.sufei.util.ChineseConverter
 import kotlinx.coroutines.launch
-
-/** 妃红色印章色 —— 与首页诗人印章一致 */
-private val SealRed = Color(0xFFE09E87)
 
 // --- 数据模型 ---
 
 data class TunePattern(
-    val name: String,
+    val id: String,
+    @StringRes val nameRes: Int,
     val pattern: String,
     val description: String? = null
 )
 
 val samplePatterns = listOf(
-    TunePattern("五言绝句", "⊙○⊙●●，⊙●●○○。\n⊙●⊙○●，⊙○●●○。"),
-    TunePattern("七言绝句", "⊙●○○⊙●●，⊙○●●●○○。\n⊙○●●⊙○●，⊙●○○●●○。"),
-    TunePattern("五言律诗", "⊙●○○●，平○●●○。\n⊙○平●●，⊙●●○○。\n⊙●○○●，平○●●○。\n⊙○平●●，⊙●●○○。"),
-    TunePattern("七言律诗", "⊙●○○⊙●●，⊙○●●●○○。\n⊙○●●⊙○●，⊙●○○●●○。\n⊙●○○⊙●●，⊙○●●●○○。\n⊙○●●⊙○●，⊙●○○●●○。"),
-    TunePattern("相见欢", "⊙○⊙●○○（韵）\n●○○（韵）\n⊙●⊙○⊙●●○○（韵）\n\n⊙○⊙●○○（韵）\n●○○（韵）\n⊙●⊙○⊙●●○○（韵）"),
-    TunePattern("浣溪沙", "⊙●○○⊙●○（韵）\n⊙○⊙●●○○（韵）\n⊙○⊙●●○○（韵）\n\n⊙●⊙○○●●\n⊙○⊙●●○○（韵）\n⊙○⊙●●○○（韵）"),
-    TunePattern("卜算子", "⊙●●○○\n⊙●○○●（韵）\n⊙●○○●●○\n⊙●○○●（韵）\n\n⊙●●○○\n⊙●○○●（韵）\n⊙●○○●●○\n⊙●○○●（韵）"),
-    TunePattern("鹧鸪天", "⊙●○○●●○（韵）\n⊙○⊙●●○○（韵）\n⊙○⊙●○○●\n⊙●○○●●○（韵）\n\n⊙○●\n●○○（韵）\n⊙○⊙●●○○（韵）\n⊙○⊙●○○●\n⊙●○○●●○（韵）"),
-    TunePattern("水调歌头", "⊙●●○●\n⊙●●○○（韵）\n⊙○⊙●⊙●\n⊙●●○○（韵）\n⊙●⊙○⊙●\n⊙●⊙○⊙●\n⊙●●○○（韵）\n⊙●⊙○●\n⊙●●○○（韵）\n\n⊙○●\n⊙●●\n●○○（韵）\n⊙○⊙●\n⊙●⊙●●○○（韵）\n⊙●⊙○⊙●\n⊙●⊙○⊙●\n⊙●●○○（韵）\n⊙●⊙○●\n⊙●●○○（韵）")
+    TunePattern("五言绝句", R.string.tune_wuyan_jueju, "⊙○⊙●●，⊙●●○○。\n⊙●⊙○●，⊙○●●○。"),
+    TunePattern("七言绝句", R.string.tune_qiyan_jueju, "⊙●○○⊙●●，⊙○●●●○○。\n⊙○●●⊙○●，⊙●○○●●○。"),
+    TunePattern("五言律诗", R.string.tune_wuyan_lvshi, "⊙●○○●，平○●●○。\n⊙○平●●，⊙●●○○。\n⊙●○○●，平○●●○。\n⊙○平●●，⊙●●○○。"),
+    TunePattern("七言律诗", R.string.tune_qiyan_lvshi, "⊙●○○⊙●●，⊙○●●●○○。\n⊙○●●⊙○●，⊙●○○●●○。\n⊙●○○⊙●●，⊙○●●●○○。\n⊙○●●⊙○●，⊙●○○●●○。"),
+    TunePattern("相见欢", R.string.tune_xiangjianhuan, "⊙○⊙●○○（韵）\n●○○（韵）\n⊙●⊙○⊙●●○○（韵）\n\n⊙○⊙●○○（韵）\n●○○（韵）\n⊙●⊙○⊙●●○○（韵）"),
+    TunePattern("浣溪沙", R.string.tune_huanxisha, "⊙●○○⊙●○（韵）\n⊙○⊙●●○○（韵）\n⊙○⊙●●○○（韵）\n\n⊙●⊙○○●●\n⊙○⊙●●○○（韵）\n⊙○⊙●●○○（韵）"),
+    TunePattern("卜算子", R.string.tune_busuanzi, "⊙●●○○\n⊙●○○●（韵）\n⊙●○○●●○\n⊙●○○●（韵）\n\n⊙●●○○\n⊙●○○●（韵）\n⊙●○○●●○\n⊙●○○●（韵）"),
+    TunePattern("鹧鸪天", R.string.tune_zhegutian, "⊙●○○●●○（韵）\n⊙○⊙●●○○（韵）\n⊙○⊙●○○●\n⊙●○○●●○（韵）\n\n⊙○●\n●○○（韵）\n⊙○⊙●●○○（韵）\n⊙○⊙●○○●\n⊙●○○●●○（韵）"),
+    TunePattern("水调歌头", R.string.tune_shuidiaogetou, "⊙●●○●\n⊙●●○○（韵）\n⊙○⊙●⊙●\n⊙●●○○（韵）\n⊙●⊙○⊙●\n⊙●⊙○⊙●\n⊙●●○○（韵）\n⊙●⊙○●\n⊙●●○○（韵）\n\n⊙○●\n⊙●●\n●○○（韵）\n⊙○⊙●\n⊙●⊙●●○○（韵）\n⊙●⊙○⊙●\n⊙●⊙○⊙●\n⊙●●○○（韵）\n⊙●⊙○●\n⊙●●○○（韵）")
 )
 
 sealed class GridCell {
@@ -134,6 +148,62 @@ private fun parsePattern(pattern: String): ParsedGrid {
     return ParsedGrid(rows, defaultPuncts)
 }
 
+private data class GridContent(
+    val chars: List<String>,
+    val puncts: List<String>
+)
+
+/**
+ * 将已保存的诗词正文按当前格律回填到格子与句末标点中。
+ * 正文按行存储，每行依次为各格汉字及可选的句末标点。
+ */
+private fun parseContentToGrid(grid: ParsedGrid, content: String): GridContent {
+    val totalSlots = grid.rows.flatten().count { it is GridCell.InputSlot }
+    val chars = MutableList(totalSlots) { "" }
+    val puncts = MutableList(grid.rows.size) { "" }
+    val lines = content.split('\n')
+    grid.rows.forEachIndexed { rowIndex, row ->
+        val line = lines.getOrNull(rowIndex).orEmpty()
+        val slots = row.filterIsInstance<GridCell.InputSlot>()
+        slots.forEachIndexed { i, slot ->
+            val c = line.getOrNull(i)
+            if (c != null && !c.isWhitespace()) {
+                chars[slot.index] = c.toString()
+            }
+        }
+        val remainder = line.drop(slots.size)
+        puncts[rowIndex] = remainder.firstOrNull { ch -> punctuationOptions.any { it == ch.toString() } }?.toString()
+            ?: remainder.firstOrNull { !it.isWhitespace() }?.toString()
+            ?: ""
+    }
+    return GridContent(chars, puncts)
+}
+
+/**
+ * 将格子与标点序列化为正文文本，每行一句，行尾附带句末标点。
+ */
+private fun buildContentText(
+    cellsByLine: List<List<GridCell>>,
+    chars: List<String>,
+    puncts: List<String>
+): String = buildString {
+    cellsByLine.forEachIndexed { rowIndex, line ->
+        line.forEach { cell ->
+            when (cell) {
+                is GridCell.InputSlot -> append(chars.getOrElse(cell.index) { "" }.ifEmpty { " " })
+            }
+        }
+        puncts.getOrElse(rowIndex) { "" }.takeIf { it.isNotEmpty() }?.let { append(it) }
+        append("\n")
+    }
+}.trim()
+
+private data class DraftSnapshot(
+    val tuneId: String,
+    val content: String,
+    val hasContent: Boolean
+)
+
 // --- UI 组件 ---
 
 @Composable
@@ -177,7 +247,6 @@ fun PoemCell(
                 scaleX = scale
                 scaleY = scale
             }
-            .shadow(if (isFocused) 2.dp else 0.dp, MaterialTheme.shapes.small)
             .background(backgroundColor, MaterialTheme.shapes.small)
             .border(borderWidth, borderColor, MaterialTheme.shapes.small)
             .clickable(onClick = onClick),
@@ -416,7 +485,7 @@ private fun TunePickerSheet(
     onTuneSelected: (TunePattern) -> Unit,
     onDismiss: () -> Unit
 ) {
-    // 默认展开为全屏：跳过半屏状态，内容铺满可用高度
+    // 跳过半屏折叠状态，内容按实际高度包裹展开
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
@@ -433,8 +502,8 @@ private fun TunePickerSheet(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxHeight()
-                .statusBarsPadding()
+                .fillMaxWidth()
+                .padding(bottom = 16.dp)
         ) {
             Text(
                 text = stringResource(R.string.write_poem_select_tune),
@@ -451,7 +520,7 @@ private fun TunePickerSheet(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             )
             LazyColumn(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(vertical = 8.dp)
             ) {
                 items(tunes) { tune ->
@@ -469,13 +538,13 @@ private fun TunePickerSheet(
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = SealRed
+                                    tint = FeihongColor
                                 )
                             }
                         },
                         headlineContent = {
                             Text(
-                                text = tune.name,
+                                text = stringResource(tune.nameRes),
                                 fontFamily = NotoSerifSC,
                                 fontSize = 18.sp,
                                 color = if (isSelected)
@@ -502,51 +571,568 @@ private fun TunePickerSheet(
     }
 }
 
-// --- 主页面 ---
+// --- 草稿箱抽屉 ---
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DraftPickerSheet(
+    drafts: List<PoemDraftItem>,
+    onDraftSelected: (PoemDraftItem) -> Unit,
+    onDraftDeleted: (PoemDraftItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var openedItemId by remember { mutableStateOf<Long?>(null) }
+    val titlePlaceholder = stringResource(R.string.write_poem_title_placeholder)
+    val deleteLabel = stringResource(R.string.action_delete)
+    val tuneNames = samplePatterns.associate { it.id to stringResource(it.nameRes) }
+
+    LaunchedEffect(query) {
+        openedItemId = null
+    }
+
+    val filteredDrafts = remember(drafts, query, tuneNames) {
+        val simplifiedQuery = ChineseConverter.toSimplified(query.trim())
+        if (simplifiedQuery.isEmpty()) {
+            drafts
+        } else {
+            drafts.filter { draft ->
+                val searchable = listOf(
+                    draft.title,
+                    draft.dynasty,
+                    draft.author,
+                    draft.tags.joinToString(" "),
+                    tuneNames[draft.tuneId].orEmpty(),
+                    draft.content
+                ).joinToString(" ")
+                ChineseConverter.toSimplified(searchable).contains(simplifiedQuery, ignoreCase = true)
+            }
+        }
+    }
+
+    val selectAndClose: (PoemDraftItem) -> Unit = { draft ->
+        scope.launch { sheetState.hide() }.invokeOnCompletion {
+            onDraftSelected(draft)
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.write_poem_drafts),
+                fontFamily = NotoSerifSC,
+                fontSize = 20.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp, bottom = 12.dp)
+            )
+            SuFeiSearchField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.padding(horizontal = 20.dp),
+                placeholder = stringResource(R.string.action_search)
+            )
+            if (filteredDrafts.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.write_poem_drafts_empty),
+                        fontFamily = NotoSerifSC,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp)
+                ) {
+                    items(filteredDrafts, key = { it.id }) { draft ->
+                        val tuneLabel = tuneNames[draft.tuneId] ?: draft.tuneId
+                        val preview = draft.content.replace('\n', ' ').trim()
+                        SwipeActionsRow(
+                            actions = listOf(
+                                SwipeAction(
+                                    label = deleteLabel,
+                                    icon = Icons.Default.Delete,
+                                    onClick = {
+                                        onDraftDeleted(draft)
+                                        if (openedItemId == draft.id) {
+                                            openedItemId = null
+                                        }
+                                    },
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            ),
+                            modifier = Modifier.animateItem(),
+                            isOpen = openedItemId == draft.id,
+                            onOpenChanged = { open ->
+                                if (open) {
+                                    openedItemId = draft.id
+                                } else if (openedItemId == draft.id) {
+                                    openedItemId = null
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            ListItem(
+                                modifier = Modifier.clickable { selectAndClose(draft) },
+                                headlineContent = {
+                                    Text(
+                                        text = draft.title.ifBlank { titlePlaceholder },
+                                        fontFamily = NotoSerifSC,
+                                        fontSize = 17.sp,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                supportingContent = {
+                                    Text(
+                                        text = if (preview.isEmpty()) tuneLabel else "$tuneLabel · $preview",
+                                        fontFamily = NotoSerifSC,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// --- 主页面与保存抽屉 ---
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun SavePoemBottomSheet(
+    databaseTags: List<String>,
+    onDismiss: () -> Unit,
+    onConfirm: (title: String, dynasty: String, author: String, tags: List<String>) -> Unit,
+    onMetadataChange: (title: String, dynasty: String, author: String, tags: List<String>) -> Unit,
+    initialTitle: String = "",
+    initialDynasty: String = "",
+    initialAuthor: String = "",
+    initialTags: List<String> = emptyList(),
+    isSaving: Boolean = false,
+    errorMessage: String? = null
+) {
+    // 默认空字符串，默认 HINT 分别为：“无题”、“当代”、“佚名”
+    var poemTitle by remember { mutableStateOf(initialTitle) }
+    var dynasty by remember { mutableStateOf(initialDynasty) }
+    var author by remember { mutableStateOf(initialAuthor) }
+    var tagSearchQuery by remember { mutableStateOf("") }
+    val selectedTags = remember {
+        mutableStateListOf<String>().apply { addAll(initialTags) }
+    }
+    LaunchedEffect(poemTitle, dynasty, author, selectedTags.toList()) {
+        onMetadataChange(poemTitle, dynasty, author, selectedTags.toList())
+    }
+    val defaultTitle = stringResource(R.string.write_poem_title_placeholder)
+    val defaultDynasty = stringResource(R.string.write_poem_dynasty_placeholder)
+    val defaultAuthor = stringResource(R.string.write_poem_author_placeholder)
+
+    val commonDatabaseTags = stringArrayResource(R.array.write_poem_common_tag_items).toList()
+
+    val displayedTags = remember(tagSearchQuery, databaseTags) {
+        if (tagSearchQuery.isBlank()) {
+            commonDatabaseTags
+        } else {
+            val simplifiedQuery = ChineseConverter.toSimplified(tagSearchQuery.trim())
+            databaseTags.filter { tag ->
+                ChineseConverter.toSimplified(tag).contains(simplifiedQuery, ignoreCase = true)
+            }
+        }
+    }
+
+    // 跳过半屏状态，弹出时直接完整展开
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(top = 8.dp, bottom = 32.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.write_poem_info_title),
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = NotoSerifSC,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                // 1. 标题输入（无 Leading Icon，Hint：“无题”）
+                OutlinedTextField(
+                    value = poemTitle,
+                    onValueChange = { poemTitle = it },
+                    label = { Text(stringResource(R.string.write_poem_field_title), fontFamily = NotoSerifSC) },
+                    placeholder = { Text(stringResource(R.string.write_poem_title_placeholder), fontFamily = NotoSerifSC) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+
+                // 2. 朝代与作者输入（无 Leading Icon，Hint：“当代” / “佚名”）
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = dynasty,
+                        onValueChange = { dynasty = it },
+                        label = { Text(stringResource(R.string.write_poem_field_dynasty), fontFamily = NotoSerifSC) },
+                        placeholder = { Text(stringResource(R.string.write_poem_dynasty_placeholder), fontFamily = NotoSerifSC) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    OutlinedTextField(
+                        value = author,
+                        onValueChange = { author = it },
+                        label = { Text(stringResource(R.string.write_poem_field_author), fontFamily = NotoSerifSC) },
+                        placeholder = { Text(stringResource(R.string.write_poem_author_placeholder), fontFamily = NotoSerifSC) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1.5f),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+
+                // 3. 标签选择与搜索区（无 Leading Icon）
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.write_poem_select_tags),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontFamily = NotoSerifSC,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    // 搜索框（占位字：“搜索”）
+                    OutlinedTextField(
+                        value = tagSearchQuery,
+                        onValueChange = { tagSearchQuery = it },
+                        placeholder = { Text(stringResource(R.string.action_search), fontFamily = NotoSerifSC, fontSize = 14.sp) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                        trailingIcon = {
+                            if (tagSearchQuery.isNotEmpty()) {
+                                IconButton(onClick = { tagSearchQuery = "" }) {
+                                    Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear), modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                        )
+                    )
+
+                    // 完美匹配图片的“已选标签”呈现样式：青色背景 + 右侧小叉
+                    if (selectedTags.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.write_poem_selected_tags, selectedTags.size),
+                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = NotoSerifSC),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                selectedTags.forEach { selectedTag ->
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = Color(0xFF80E5E5),
+                                        contentColor = Color(0xFF004D4D),
+                                        modifier = Modifier.clickable { selectedTags.remove(selectedTag) }
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = selectedTag,
+                                                fontFamily = NotoSerifSC,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                            Icon(
+                                                Icons.Default.Clear,
+                                                contentDescription = stringResource(R.string.action_remove),
+                                                modifier = Modifier.size(13.dp),
+                                                tint = Color(0xFF004D4D)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                    }
+
+                    // 常用标签 / 匹配结果 标题
+                    Text(
+                        text = if (tagSearchQuery.isBlank()) {
+                            stringResource(R.string.write_poem_common_tags)
+                        } else {
+                            stringResource(R.string.write_poem_matched_tags)
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = NotoSerifSC),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    )
+
+                    if (displayedTags.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.write_poem_no_matching_tags),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = NotoSerifSC),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    } else {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            displayedTags.forEach { tag ->
+                                val isSelected = tag in selectedTags
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        if (isSelected) selectedTags.remove(tag) else selectedTags.add(tag)
+                                    },
+                                    label = { Text(tag, fontFamily = NotoSerifSC) },
+                                    leadingIcon = if (isSelected) {
+                                        { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                    } else null,
+                                    shape = RoundedCornerShape(8.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (errorMessage != null) {
+                    Text(
+                        text = errorMessage,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = NotoSerifSC),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // 4. 确认按钮
+            Button(
+                onClick = {
+                    val finalTitle = poemTitle.ifBlank { defaultTitle }
+                    val finalDynasty = dynasty.ifBlank { defaultDynasty }
+                    val finalAuthor = author.ifBlank { defaultAuthor }
+                    onConfirm(finalTitle, finalDynasty, finalAuthor, selectedTags.toList())
+                },
+                enabled = !isSaving,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
+            ) {
+                Text(
+                    text = if (isSaving) {
+                        stringResource(R.string.write_poem_saving)
+                    } else {
+                        stringResource(R.string.write_poem_save)
+                    },
+                    fontFamily = NotoSerifSC,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WritePoemScreen(
     onBack: () -> Unit,
-    viewModel: WritePoemViewModel = hiltViewModel()
+    onSaved: (poemId: String) -> Unit,
+    viewModel: WritePoemViewModel
 ) {
-    var title by remember { mutableStateOf("") }
-    var selectedTune by remember { mutableStateOf(samplePatterns[0]) }
-    var showTunePicker by remember { mutableStateOf(false) }
+    val isLoading by viewModel.isLoading.collectAsState()
+    val editingPoem by viewModel.editingPoem.collectAsState()
+    val metadata by viewModel.metadata.collectAsState()
+    val drafts by viewModel.drafts.collectAsState()
+    val draftCount by viewModel.draftCount.collectAsState()
+    val incompleteContentMessage = stringResource(R.string.write_poem_incomplete_content)
 
+    // 编辑模式下等待原诗数据加载完成
+    if (isLoading) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val initialTune = remember(editingPoem?.id) {
+        editingPoem?.tuneName
+            ?.let { ChineseConverter.toSimplified(it) }
+            ?.let { normalized ->
+                samplePatterns.firstOrNull {
+                    it.id == normalized
+                }
+            }
+            ?: samplePatterns[0]
+    }
+    val initialGridContent = remember(editingPoem?.id, initialTune) {
+        editingPoem?.let { parseContentToGrid(parsePattern(initialTune.pattern), it.content) }
+    }
+    var selectedTune by remember { mutableStateOf(initialTune) }
+    var loadVersion by remember { mutableIntStateOf(0) }
+    var showTunePicker by remember { mutableStateOf(false) }
+    var showDraftSheet by remember { mutableStateOf(false) }
+    var showSaveDrawer by remember { mutableStateOf(false) }
+    var saveError by remember { mutableStateOf<String?>(null) }
+
+    val isSaving by viewModel.isSaving.collectAsState()
+    val allTags by viewModel.allTags.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val saveSuccessMsg = stringResource(R.string.write_poem_save_success)
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is SavePoemEvent.Success -> {
+                    showSaveDrawer = false
+                    saveError = null
+                    onSaved(event.poemId)
+                }
+                is SavePoemEvent.Failure -> {
+                    saveError = event.message
+                }
+            }
+        }
+    }
 
     // 解析后的格子结构
     val parsed = remember(selectedTune) { parsePattern(selectedTune.pattern) }
     val cellsByLine = parsed.rows
-    val puncts = remember(selectedTune) { parsed.defaultPuncts.toMutableStateList() }
+    var pendingInitialContent by remember { mutableStateOf(initialGridContent) }
+    val puncts = remember(selectedTune, pendingInitialContent, loadVersion) {
+        parsed.defaultPuncts.mapIndexed { rowIndex, defaultPunct ->
+            pendingInitialContent?.puncts?.getOrNull(rowIndex) ?: defaultPunct
+        }.toMutableStateList()
+    }
     val totalInputSlots = remember(cellsByLine) {
         cellsByLine.flatten().filterIsInstance<GridCell.InputSlot>().size
     }
 
-    // 输入状态管理：每格一字符（"" = 未填），光标独立于文本长度，
-    // 因此可以点击任意空位，“输入”是替换当前格而不是在中间插入。
-    // 关键：IME 光标永远位于“当前格之后”的间隙（selection = cursorIndex + 1），
-    // 这样退格总是能删除当前格——包括格 0（若光标在最前间隙，软键盘退格无字符可删，不触发事件）
-    val chars = remember(selectedTune) { MutableList(totalInputSlots) { "" }.toMutableStateList() }
-    var cursorIndex by remember(selectedTune) { mutableIntStateOf(0) }
+    val chars = remember(selectedTune, pendingInitialContent, loadVersion) {
+        MutableList(totalInputSlots) { index ->
+            pendingInitialContent?.chars?.getOrNull(index) ?: ""
+        }.toMutableStateList()
+    }
+    var cursorIndex by remember(selectedTune, pendingInitialContent, loadVersion) { mutableIntStateOf(0) }
     val buildFullText: () -> String = { chars.joinToString("") { it.ifEmpty { "　" } } }
-    var poemValue by remember(selectedTune) {
+    var poemValue by remember(selectedTune, pendingInitialContent, loadVersion) {
         mutableStateOf(TextFieldValue(buildFullText(), TextRange(1)))
+    }
+    val latestDraftSnapshot by rememberUpdatedState(
+        DraftSnapshot(
+            tuneId = selectedTune.id,
+            content = buildContentText(cellsByLine, chars, puncts),
+            hasContent = chars.any { it.isNotBlank() }
+        )
+    )
+
+    val handleBack: () -> Unit = {
+        val snapshot = latestDraftSnapshot
+        viewModel.saveDraftOnPause(snapshot.tuneId, snapshot.content, snapshot.hasContent)
+        onBack()
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                val snapshot = latestDraftSnapshot
+                viewModel.saveDraftOnPause(snapshot.tuneId, snapshot.content, snapshot.hasContent)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            val snapshot = latestDraftSnapshot
+            viewModel.saveDraftOnPause(snapshot.tuneId, snapshot.content, snapshot.hasContent)
+        }
     }
     val hiddenFocusRequester = remember { FocusRequester() }
     val focusedIndex = cursorIndex.coerceIn(0, (totalInputSlots - 1).coerceAtLeast(0))
 
-    // 显式唤起输入法：焦点已持有时 requestFocus 无效，需显式 show()
     val keyboardController = LocalSoftwareKeyboardController.current
     var showKeyboardTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(showKeyboardTick) {
         if (showKeyboardTick > 0) keyboardController?.show()
     }
 
-    // 点按格子：光标定位到该格（空位亦可），并唤起输入法
     val handleCellClick: (Int) -> Unit = { index ->
         cursorIndex = index.coerceIn(0, (totalInputSlots - 1).coerceAtLeast(0))
         poemValue = TextFieldValue(buildFullText(), TextRange(cursorIndex + 1))
@@ -554,12 +1140,10 @@ fun WritePoemScreen(
         showKeyboardTick++
     }
 
-    // 提交输入：取“当前格后间隙处新增的字符”写入对应格（替换），随后光标推进
     val commitInput: (TextFieldValue) -> Unit = { newValue ->
         val oldText = buildFullText()
         val delta = newValue.text.length - oldText.length
         if (delta > 0) {
-            // 新增（含 IME 候选一次提交多字）：插入点在当前格之后的间隙
             val start = (cursorIndex + 1).coerceAtMost(newValue.text.length)
             val added = newValue.text.substring(start, (start + delta).coerceAtMost(newValue.text.length))
             var written = 0
@@ -569,7 +1153,6 @@ fun WritePoemScreen(
             }
             cursorIndex = (cursorIndex + written).coerceAtMost(totalInputSlots - 1)
         } else if (delta < 0) {
-            // 退格：IME 删的是当前格字符（光标在其后间隙），删除当前格并回退
             var c = cursorIndex
             val steps = (-delta).coerceAtMost(c + 1)
             repeat(steps) {
@@ -578,52 +1161,46 @@ fun WritePoemScreen(
             }
             cursorIndex = c
         } else {
-            // 纯光标移动（方向键等）：selection 是间隙位置，高亮格 = selection - 1
             cursorIndex = (newValue.selection.end - 1).coerceIn(0, totalInputSlots - 1)
         }
         poemValue = TextFieldValue(buildFullText(), TextRange(cursorIndex + 1))
     }
 
-    // 从悬浮菜单选择句末标点（"" 表示无标点）
     val handlePunctSelect: (Int, String) -> Unit = { rowIndex, value ->
         puncts[rowIndex] = value
     }
 
-    val saveContent: () -> Unit = {
-        val fullContent = buildString {
-            cellsByLine.forEachIndexed { rowIndex, line ->
-                line.forEach { cell ->
-                    when (cell) {
-                        is GridCell.InputSlot -> append(chars.getOrElse(cell.index) { "" }.ifEmpty { " " })
-                    }
-                }
-                puncts.getOrElse(rowIndex) { "" }.takeIf { it.isNotEmpty() }?.let { append(it) }
-                append("\n")
-            }
-        }.trim()
-        viewModel.savePoem(title, fullContent, selectedTune.name)
-        scope.launch {
-            snackbarHostState.showSnackbar(saveSuccessMsg)
-        }
+    val saveContent: (String, String, String, List<String>) -> Unit = { title, dynasty, author, tags ->
+        val fullContent = buildContentText(cellsByLine, chars, puncts)
+        saveError = null
+        viewModel.savePoem(
+            PoemDraft(
+                title = title,
+                content = fullContent,
+                dynasty = dynasty,
+                author = author,
+                tags = tags,
+                tuneName = selectedTune.id
+            )
+        )
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
-        // 布局区压缩到键盘上方：bottomBar（存/保存至枕边）悬浮在键盘之上，固定不动
         modifier = Modifier.imePadding(),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
-                        text = stringResource(R.string.write_poem_title),
+                        text = stringResource(R.string.action_write_poem),
                         fontFamily = NotoSerifSC,
-                        fontWeight = FontWeight.Normal,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = handleBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
@@ -632,12 +1209,22 @@ fun WritePoemScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = saveContent) {
-                        Icon(
-                            Icons.Default.Save,
-                            contentDescription = stringResource(R.string.write_poem_save),
-                            tint = SealRed
-                        )
+                    if (!viewModel.isEditMode) {
+                        IconButton(onClick = { showDraftSheet = true }) {
+                            BadgedBox(
+                                badge = {
+                                    if (draftCount > 0) {
+                                        Badge { Text(text = draftCount.toString()) }
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Drafts,
+                                    contentDescription = stringResource(R.string.write_poem_drafts),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                )
+                            }
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -645,6 +1232,40 @@ fun WritePoemScreen(
                     titleContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    if (chars.isEmpty() || chars.any { it.isBlank() }) {
+                        scope.launch {
+                            snackbarHostState.showSnackbar(incompleteContentMessage)
+                        }
+                    } else {
+                        saveError = null
+                        showSaveDrawer = true
+                    }
+                },
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Save,
+                        contentDescription = stringResource(R.string.write_poem_save),
+                        tint = FeihongColor
+                    )
+                    Text(
+                        text = stringResource(R.string.write_poem_save),
+                        fontFamily = NotoSerifSC,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
         }
     ) { innerPadding ->
         Column(
@@ -660,72 +1281,40 @@ fun WritePoemScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                // 标题输入（纸上题名：居中衬线 + 极淡下划线）
-                BasicTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = NotoSerifSC,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    decorationBox = { innerTextField ->
-                        Column(
-                            modifier = Modifier.widthIn(max = 320.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                if (title.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.write_poem_title_placeholder),
-                                        style = MaterialTheme.typography.headlineSmall.copy(
-                                            fontFamily = NotoSerifSC,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                                        )
-                                    )
-                                }
-                                innerTextField()
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                            )
-                        }
-                    }
-                )
-
-                // 词牌选择（行内轻量选择，去掉表单感；作为写作格式选择器贴近网格）
-                Row(
-                    modifier = Modifier
-                        .clickable { showTunePicker = true }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // 题材格式选择
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.clickable { showTunePicker = true }
                 ) {
-                    Text(
-                        text = stringResource(R.string.write_poem_tune_label),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = NotoSerifSC),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = selectedTune.name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = NotoSerifSC),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.write_poem_tune_format_label),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = NotoSerifSC),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = stringResource(selectedTune.nameRes),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontFamily = NotoSerifSC,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = stringResource(R.string.write_poem_select_tune),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
 
                 HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 2.dp),
+                    modifier = Modifier.padding(vertical = 4.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                 )
 
@@ -739,11 +1328,10 @@ fun WritePoemScreen(
                     onPunctSelect = handlePunctSelect
                 )
 
-                // 隐藏输入框：持有全部按键与 IME 连接，格子仅作展示
+                // 隐藏输入框
                 BasicTextField(
                     value = poemValue,
                     onValueChange = { newValue ->
-                        // IME 组合中（拼音候选等）由输入框自行管理，组合结束再统一提交
                         if (newValue.composition == null) {
                             commitInput(newValue)
                         } else {
@@ -765,14 +1353,7 @@ fun WritePoemScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
 
-                // 标点操作提示
-                Text(
-                    text = stringResource(R.string.write_poem_punct_hint),
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = NotoSerifSC),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(60.dp))
             }
         }
     }
@@ -782,18 +1363,65 @@ fun WritePoemScreen(
             tunes = samplePatterns,
             selectedTune = selectedTune,
             onTuneSelected = { tune ->
-                selectedTune = tune
+                if (tune != selectedTune) {
+                    viewModel.saveDraftBeforeTuneSwitch(
+                        tuneId = selectedTune.id,
+                        content = buildContentText(cellsByLine, chars, puncts),
+                        hasContent = chars.any { it.isNotBlank() }
+                    )
+                    pendingInitialContent = null
+                    selectedTune = tune
+                    loadVersion++
+                }
                 showTunePicker = false
             },
             onDismiss = { showTunePicker = false }
         )
     }
-}
 
-@Preview(showBackground = true)
-@Composable
-fun WritePoemScreenPreview() {
-    SuFeiTheme {
-        WritePoemScreen(onBack = {})
+    if (showDraftSheet) {
+        DraftPickerSheet(
+            drafts = drafts,
+            onDraftSelected = { draft ->
+                val pattern = samplePatterns.firstOrNull { it.id == draft.tuneId } ?: samplePatterns.first()
+                val gridContent = parseContentToGrid(parsePattern(pattern.pattern), draft.content)
+                val snapshot = latestDraftSnapshot
+                viewModel.switchToDraft(
+                    draft = draft,
+                    previousTuneId = snapshot.tuneId,
+                    previousContent = snapshot.content,
+                    previousHasContent = snapshot.hasContent
+                )
+                selectedTune = pattern
+                pendingInitialContent = gridContent
+                loadVersion++
+                showDraftSheet = false
+            },
+            onDraftDeleted = { draft ->
+                viewModel.deleteDraft(draft.id)
+            },
+            onDismiss = { showDraftSheet = false }
+        )
+    }
+
+    if (showSaveDrawer) {
+        SavePoemBottomSheet(
+            databaseTags = allTags,
+            initialTitle = metadata.title,
+            initialDynasty = metadata.dynasty,
+            initialAuthor = metadata.author,
+            initialTags = metadata.tags,
+            onMetadataChange = viewModel::updateMetadata,
+            onDismiss = {
+                showSaveDrawer = false
+                saveError = null
+            },
+            onConfirm = { title, dynasty, author, tags ->
+                saveContent(title, dynasty, author, tags)
+            },
+            isSaving = isSaving,
+            errorMessage = saveError
+        )
     }
 }
+

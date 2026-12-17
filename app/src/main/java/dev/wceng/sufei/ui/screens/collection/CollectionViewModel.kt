@@ -3,11 +3,13 @@ package dev.wceng.sufei.ui.screens.collection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.wceng.sufei.data.repository.PoemRepository
 import dev.wceng.sufei.data.repository.UserPreferencesRepository
 import dev.wceng.sufei.domain.model.GroupedUserPoem
 import dev.wceng.sufei.domain.usecase.GetGroupedFavoritesUseCase
 import dev.wceng.sufei.domain.usecase.GetUserCreatedPoemsUseCase
 import dev.wceng.sufei.util.ChineseConverter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -19,6 +21,7 @@ enum class CollectionCategory { FAVORITES, CREATED }
 class CollectionViewModel @Inject constructor(
     getGroupedFavoritesUseCase: GetGroupedFavoritesUseCase,
     getUserCreatedPoemsUseCase: GetUserCreatedPoemsUseCase,
+    private val poemRepository: PoemRepository,
     private val userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
 
@@ -99,6 +102,20 @@ class CollectionViewModel @Inject constructor(
     fun toggleFavorite(poemId: String, isFavorite: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.toggleFavorite(poemId, isFavorite)
+        }
+    }
+
+    /** 删除用户创作的诗词（Room 记录 + DataStore 创作/收藏/小组件关联） */
+    fun deleteCreatedPoem(poemId: String) {
+        viewModelScope.launch {
+            try {
+                poemRepository.deleteUserPoem(poemId)
+                userPreferencesRepository.removeUserPoem(poemId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // 删除失败时保持列表现状
+            }
         }
     }
 }

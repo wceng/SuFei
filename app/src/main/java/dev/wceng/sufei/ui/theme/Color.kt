@@ -1,6 +1,9 @@
 package dev.wceng.sufei.ui.theme
 import androidx.compose.ui.graphics.Color
 
+/** 绋红印章色：收藏、印章、作者印记等强调场景的统一用色 */
+val FeihongColor = Color(0xFFE09E87)
+
 val primaryLight = Color(0xFF8F4C34)
 val onPrimaryLight = Color(0xFFFFFFFF)
 val primaryContainerLight = Color(0xFFFFDBCF)

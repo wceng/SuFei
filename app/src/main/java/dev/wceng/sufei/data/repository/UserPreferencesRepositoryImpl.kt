@@ -22,6 +22,10 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         dataSource.addUserPoem(poemId)
     }
 
+    override suspend fun removeUserPoem(poemId: String) {
+        dataSource.removeUserPoem(poemId)
+    }
+
     override suspend fun setFontSizeMultiplier(multiplier: Float) {
         dataSource.setFontSizeMultiplier(multiplier)
     }

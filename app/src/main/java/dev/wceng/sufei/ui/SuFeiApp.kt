@@ -15,7 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.wceng.sufei.ui.navigation.Collection
 import dev.wceng.sufei.ui.navigation.EntryProviderInstaller
@@ -71,6 +73,10 @@ fun SuFeiApp(
             backStack = navigator.backStack,
             modifier = Modifier.fillMaxSize(),
             onBack = { navigator.goBack() },
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator()
+            ),
 
             entryProvider = entryProvider {
                 entryProviderScopes.forEach { builder -> this.builder() }

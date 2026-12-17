@@ -62,6 +62,7 @@ import dev.wceng.sufei.R
 import dev.wceng.sufei.data.model.Poem
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.data.model.UserPreferences
+import dev.wceng.sufei.ui.theme.FeihongColor
 import dev.wceng.sufei.ui.theme.SuFeiTheme
 import dev.wceng.sufei.util.extractVerses
 import dev.wceng.sufei.widget.BedsidePoemWidget
@@ -186,7 +187,7 @@ fun DetailContent(
                             Icon(
                                 imageVector = if (userPoem.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = stringResource(R.string.action_favorite),
-                                tint = if (userPoem.isFavorite) Color(0xFFE09E87) else LocalContentColor.current
+                                tint = if (userPoem.isFavorite) FeihongColor else LocalContentColor.current
                             )
                         }
                     }

@@ -34,6 +34,7 @@ fun Poem.convert(variant: ChineseVariant): Poem {
         dynasty = ChineseConverter.convert(dynasty, variant),
         content = ChineseConverter.convert(content, variant),
         tags = tags.map { ChineseConverter.convert(it, variant) },
+        tune = tune?.let { ChineseConverter.convert(it, variant) },
         notes = notes?.let { ChineseConverter.convert(it, variant) },
         translation = translation?.let { ChineseConverter.convert(it, variant) },
         intro = intro?.let { ChineseConverter.convert(it, variant) },

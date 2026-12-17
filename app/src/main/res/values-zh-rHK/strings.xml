@@ -72,6 +72,13 @@
     <string name="action_tts_stop">停止朗讀</string>
     <string name="action_tts_start">朗讀</string>
     <string name="action_favorite">收藏</string>
+    <string name="action_edit">編輯</string>
+    <string name="action_delete">刪除</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_clear">清空</string>
+    <string name="action_remove">移除</string>
+    <string name="collection_delete_poem_title">刪除詩詞</string>
+    <string name="collection_delete_poem_message">確定要刪除《%1$s》嗎？刪除後無法恢復。</string>
     <string name="collection_tab_user_created">創作</string>
     <string name="action_share">分享</string>
     <string name="action_remove_favorite">取消收藏</string>
@@ -103,5 +110,58 @@
 
     <string name="action_close">關閉</string>
     <string name="action_search">搜尋</string>
+    <string name="action_view">查看</string>
+
+    <!-- Write Poem -->
+    <string name="action_write_poem">撰寫</string>
+    <string name="write_poem_title">撰寫詩詞</string>
+    <string name="write_poem_select_tune">選擇詞牌</string>
+    <string name="write_poem_title_hint">請輸入標題</string>
+    <string name="write_poem_content_hint">在此輸入正文...</string>
+    <string name="write_poem_save">儲存</string>
+    <string name="write_poem_save_success">已儲存</string>
+    <string name="write_poem_metrical_hint">格律參考</string>
+    <string name="write_poem_tune_label">詞牌</string>
+    <string name="write_poem_title_placeholder">無題</string>
+    <string name="write_poem_metrical_legend">○ 平聲 · ● 仄聲 · ⊙ 可平可仄</string>
+    <string name="write_poem_punct_hint">點按句末標點可選擇，亦可留空</string>
+    <string name="write_poem_no_punct">無</string>
+    <string name="write_poem_info_title">作品信息</string>
+    <string name="write_poem_field_title">詩詞標題</string>
+    <string name="write_poem_field_dynasty">朝代</string>
+    <string name="write_poem_dynasty_placeholder">當代</string>
+    <string name="write_poem_field_author">作者</string>
+    <string name="write_poem_author_placeholder">佚名</string>
+    <string name="write_poem_select_tags">選擇標籤</string>
+    <string name="write_poem_selected_tags">已選 (%1$d)：</string>
+    <string name="write_poem_common_tags">常用標籤：</string>
+    <string-array name="write_poem_common_tag_items">
+        <item>山水</item>
+        <item>登高</item>
+        <item>抒情</item>
+        <item>懷古</item>
+        <item>田園</item>
+        <item>邊塞</item>
+        <item>離別</item>
+        <item>思鄉</item>
+        <item>詠物</item>
+        <item>禪意</item>
+    </string-array>
+    <string name="write_poem_matched_tags">匹配結果：</string>
+    <string name="write_poem_no_matching_tags">未在標籤庫中找到相關標籤</string>
+    <string name="write_poem_saving">儲存中…</string>
+    <string name="write_poem_incomplete_content">詩詞內容不完整</string>
+    <string name="write_poem_tune_format_label">題材格式：</string>
+    <string name="write_poem_drafts">草稿箱</string>
+    <string name="write_poem_drafts_empty">暫無草稿</string>
+    <string name="tune_wuyan_jueju">五言絕句</string>
+    <string name="tune_qiyan_jueju">七言絕句</string>
+    <string name="tune_wuyan_lvshi">五言律詩</string>
+    <string name="tune_qiyan_lvshi">七言律詩</string>
+    <string name="tune_xiangjianhuan">相見歡</string>
+    <string name="tune_huanxisha">浣溪沙</string>
+    <string name="tune_busuanzi">卜算子</string>
+    <string name="tune_zhegutian">鷓鴣天</string>
+    <string name="tune_shuidiaogetou">水調歌頭</string>
 
 </resources>

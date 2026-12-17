@@ -5,11 +5,9 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -44,6 +42,7 @@ import dev.wceng.sufei.data.model.Poem
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.di.PoemRepositoryEntryPoint
 import dev.wceng.sufei.util.PoemExtractor
+import dev.wceng.sufei.ui.theme.FeihongColor
 import dev.wceng.sufei.widget.LocalFeihongColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
@@ -60,7 +59,7 @@ class DailyPoemWidget : GlanceAppWidget() {
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val feihongColor = Color(ContextCompat.getColor(context, R.color.feihong))
+        val feihongColor = FeihongColor
         val loadingText = context.getString(R.string.widget_daily_poem_loading)
         val poemRepository = EntryPointAccessors.fromApplication(
             context.applicationContext,
@@ -85,7 +84,7 @@ class DailyPoemWidget : GlanceAppWidget() {
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val feihongColor = Color(ContextCompat.getColor(context, R.color.feihong))
+        val feihongColor = FeihongColor
         val samplePoem = sampleUserPoem()
 
         provideContent {

@@ -11,6 +11,7 @@ import dev.wceng.sufei.data.local.room.entity.toPoet
 import dev.wceng.sufei.data.local.room.entity.toTag
 import dev.wceng.sufei.data.local.room.entity.toTune
 import dev.wceng.sufei.data.model.Poem
+import dev.wceng.sufei.data.model.PoemDraft
 import dev.wceng.sufei.data.model.Poet
 import dev.wceng.sufei.data.model.SearchResult
 import dev.wceng.sufei.data.model.Tag
@@ -154,20 +155,41 @@ class PoemRepositoryImpl @Inject constructor(
             .flowOn(Dispatchers.IO)
     }
 
-    override suspend fun saveUserPoem(title: String, content: String, tuneName: String?): String {
+    override suspend fun saveUserPoem(draft: PoemDraft): String {
         val poemId = UUID.randomUUID().toString()
         poemDao.insertPoem(
             PoemEntity(
                 id = poemId,
                 sourceUrl = "user",
-                title = title,
-                author = "佚名",
-                dynasty = "当代",
-                content = content,
-                tags = emptyList()
+                title = draft.title.trim().ifBlank { "无题" },
+                author = draft.author.trim().ifBlank { "佚名" },
+                dynasty = draft.dynasty.trim().ifBlank { "当代" },
+                content = draft.content,
+                tags = draft.tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                tune = draft.tuneName?.trim()?.takeIf { it.isNotEmpty() }
+                    ?.let { ChineseConverter.toSimplified(it) }
             )
         )
         return poemId
+    }
+
+    override suspend fun updateUserPoem(id: String, draft: PoemDraft) {
+        val existing = poemDao.getPoemById(id) ?: return
+        poemDao.insertPoem(
+            existing.copy(
+                title = draft.title.trim().ifBlank { "无题" },
+                author = draft.author.trim().ifBlank { "佚名" },
+                dynasty = draft.dynasty.trim().ifBlank { "当代" },
+                content = draft.content,
+                tags = draft.tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                tune = draft.tuneName?.trim()?.takeIf { it.isNotEmpty() }
+                    ?.let { ChineseConverter.toSimplified(it) }
+            )
+        )
+    }
+
+    override suspend fun deleteUserPoem(id: String) {
+        poemDao.deletePoemById(id)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

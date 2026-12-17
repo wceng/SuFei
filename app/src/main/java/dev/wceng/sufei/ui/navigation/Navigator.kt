@@ -4,6 +4,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.navigation3.runtime.EntryProviderScope
 import dagger.hilt.android.scopes.ActivityRetainedScoped
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Navigation 3 核心安装器类型定义
@@ -16,14 +19,27 @@ typealias EntryProviderInstaller = EntryProviderScope<Any>.() -> Unit
 class Navigator(startDestination: Any) {
     val backStack: SnapshotStateList<Any> = mutableStateListOf(startDestination)
 
+    private val _results = MutableStateFlow<NavigationResult?>(null)
+    val results: StateFlow<NavigationResult?> = _results.asStateFlow()
+
     fun goTo(destination: Any) {
         backStack.add(destination)
     }
 
-    fun goBack() {
+    fun goBack(result: NavigationResult? = null) {
         if (backStack.size > 1) {
             backStack.removeAt(backStack.lastIndex)
+            if (result != null) {
+                _results.value = result
+            }
         }
+    }
+
+    /** 消费并清空待处理的导航结果 */
+    fun consumeResult(): NavigationResult? {
+        val result = _results.value
+        _results.value = null
+        return result
     }
 
     /**

@@ -18,8 +18,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,13 +43,22 @@ import dev.wceng.sufei.data.model.Poem
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.domain.model.GroupedUserPoem
 import dev.wceng.sufei.ui.components.SuFeiSearchField
+import dev.wceng.sufei.ui.components.SwipeAction
+import dev.wceng.sufei.ui.components.SwipeActionsRow
+import dev.wceng.sufei.ui.navigation.NavigationResult
+import dev.wceng.sufei.ui.theme.NotoSerifSC
 import dev.wceng.sufei.ui.theme.SuFeiTheme
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 @Composable
 fun CollectionScreen(
     onPoemClick: (String) -> Unit,
     onWritePoemClick: () -> Unit,
+    onEditPoemClick: (String) -> Unit,
+    navigationResults: StateFlow<NavigationResult?>,
+    onNavigationResultConsumed: () -> NavigationResult?,
     viewModel: CollectionViewModel = hiltViewModel()
 ) {
     val displayedGroups by viewModel.displayedGroups.collectAsState()
@@ -58,6 +68,28 @@ fun CollectionScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val removedFavoriteMsg = stringResource(R.string.snackbar_removed_favorite)
     val undoLabel = stringResource(R.string.snackbar_undo)
+    val savedMessage = stringResource(R.string.write_poem_save_success)
+    val viewLabel = stringResource(R.string.action_view)
+
+    // 处理从写诗页返回的保存结果：切到「创作」并显示可“查看”的提示
+    LaunchedEffect(Unit) {
+        navigationResults.filterNotNull().collect { result ->
+            onNavigationResultConsumed()
+            when (result) {
+                is NavigationResult.PoemSaved -> {
+                    viewModel.onCategorySelected(CollectionCategory.CREATED)
+                    val snackbarResult = snackbarHostState.showSnackbar(
+                        message = savedMessage,
+                        actionLabel = viewLabel,
+                        duration = SnackbarDuration.Short
+                    )
+                    if (snackbarResult == SnackbarResult.ActionPerformed) {
+                        onPoemClick(result.poemId)
+                    }
+                }
+            }
+        }
+    }
 
     CollectionContent(
         displayedGroups = displayedGroups,
@@ -68,6 +100,8 @@ fun CollectionScreen(
         snackbarHostState = snackbarHostState,
         onPoemClick = onPoemClick,
         onWritePoemClick = onWritePoemClick,
+        onEditPoem = onEditPoemClick,
+        onDeletePoem = viewModel::deleteCreatedPoem,
         onToggleFavorite = { id, isFav ->
             viewModel.toggleFavorite(id, isFav)
             if (!isFav) {
@@ -97,11 +131,21 @@ fun CollectionContent(
     snackbarHostState: SnackbarHostState,
     onPoemClick: (String) -> Unit,
     onToggleFavorite: (String, Boolean) -> Unit,
-    onWritePoemClick: () -> Unit
+    onWritePoemClick: () -> Unit,
+    onEditPoem: (String) -> Unit,
+    onDeletePoem: (String) -> Unit
 ) {
     var isSearchVisible by rememberSaveable { mutableStateOf(false) }
+    // 同一时间仅允许一行处于滑动展开状态
+    var openedItemId by rememberSaveable { mutableStateOf<String?>(null) }
+    // 待确认删除的创作诗词
+    var poemPendingDelete by remember { mutableStateOf<UserPoem?>(null) }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(selectedCategory) {
+        openedItemId = null
+    }
 
     val listState = rememberLazyListState()
     // 滚动方向控制悬浮栏显隐：比较相邻滚动位置（条目索引 + 条内偏移），
@@ -133,8 +177,7 @@ fun CollectionContent(
             ) {
                 CollectionFloatingBar(
                     selectedCategory = selectedCategory,
-                    onCategorySelected = onCategorySelected,
-                    onWritePoemClick = onWritePoemClick
+                    onCategorySelected = onCategorySelected
                 )
             }
         },
@@ -164,73 +207,185 @@ fun CollectionContent(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            AnimatedVisibility(
-                visible = isSearchVisible,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                SuFeiSearchField(
-                    value = searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .focusRequester(focusRequester),
-                    placeholder = stringResource(R.string.explore_main_search_placeholder)
-                )
-                
-                LaunchedEffect(isSearchVisible) {
-                    if (isSearchVisible) {
-                        focusRequester.requestFocus()
+            Column(modifier = Modifier.fillMaxSize()) {
+                AnimatedVisibility(
+                    visible = isSearchVisible,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut()
+                ) {
+                    SuFeiSearchField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .focusRequester(focusRequester),
+                        placeholder = stringResource(R.string.explore_main_search_placeholder)
+                    )
+
+                    LaunchedEffect(isSearchVisible) {
+                        if (isSearchVisible) {
+                            focusRequester.requestFocus()
+                        }
+                    }
+                }
+
+                if (displayedGroups.isEmpty()) {
+                    val isEmptyCollection = searchQuery.isEmpty()
+                    EmptyCollectionState(
+                        title = if (isEmptyCollection)
+                            stringResource(R.string.empty_collection_title)
+                        else
+                            stringResource(R.string.collection_search_no_results),
+                        subtitle = if (isEmptyCollection)
+                            stringResource(R.string.empty_collection_subtitle)
+                        else
+                            "",
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        state = listState,
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        displayedGroups.forEach { group ->
+                            stickyHeader(key = group.dateLabel) {
+                                DateHeader(
+                                    dateLabel = group.dateLabel,
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
+                            items(group.poems, key = { it.poem.id }) { userPoem ->
+                                val shareActions = if (selectedCategory == CollectionCategory.FAVORITES) {
+                                    listOf(
+                                        SwipeAction(
+                                            label = stringResource(R.string.action_remove_favorite),
+                                            icon = Icons.Default.FavoriteBorder,
+                                            onClick = { onToggleFavorite(userPoem.poem.id, false) },
+                                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    )
+                                } else {
+                                    listOf(
+                                        SwipeAction(
+                                            label = stringResource(R.string.action_edit),
+                                            icon = Icons.Default.Edit,
+                                            onClick = { onEditPoem(userPoem.poem.id) },
+                                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                        ),
+                                        SwipeAction(
+                                            label = stringResource(R.string.action_delete),
+                                            icon = Icons.Default.Delete,
+                                            onClick = { poemPendingDelete = userPoem },
+                                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                        )
+                                    )
+                                }
+                                SwipeActionsRow(
+                                    actions = shareActions,
+                                    modifier = Modifier.animateItem(),
+                                    isOpen = openedItemId == userPoem.poem.id,
+                                    onOpenChanged = { open ->
+                                        if (open) {
+                                            openedItemId = userPoem.poem.id
+                                        } else if (openedItemId == userPoem.poem.id) {
+                                            openedItemId = null
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    FavoritePoemItem(
+                                        modifier = Modifier,
+                                        userPoem = userPoem,
+                                        onClick = { onPoemClick(userPoem.poem.id) }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            if (displayedGroups.isEmpty()) {
-                val isEmptyCollection = searchQuery.isEmpty()
-                EmptyCollectionState(
-                    title = if (isEmptyCollection)
-                        stringResource(R.string.empty_collection_title)
-                    else
-                        stringResource(R.string.collection_search_no_results),
-                    subtitle = if (isEmptyCollection)
-                        stringResource(R.string.empty_collection_subtitle)
-                    else
-                        "",
-                    modifier = Modifier.weight(1f)
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    state = listState,
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    displayedGroups.forEach { group ->
-                        stickyHeader(key = group.dateLabel) {
-                            DateHeader(
-                                dateLabel = group.dateLabel,
-                                modifier = Modifier.animateItem()
-                            )
-                        }
-                        items(group.poems, key = { it.poem.id }) { userPoem ->
-                            FavoritePoemItem(
-                                modifier = Modifier.animateItem(),
-                                userPoem = userPoem,
-                                onClick = { onPoemClick(userPoem.poem.id) },
-                                // 创作类别下不显示取消收藏心形
-                                showFavoriteAction = selectedCategory == CollectionCategory.FAVORITES,
-                                onToggleFavorite = { onToggleFavorite(userPoem.poem.id, false) }
-                            )
-                        }
+            // 右下角撰写悬浮按钮：仅在选中「创作」时显示
+            AnimatedVisibility(
+                visible = selectedCategory == CollectionCategory.CREATED && isFabVisible,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+            ) {
+                ExtendedFloatingActionButton(
+                    onClick = onWritePoemClick,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = RoundedCornerShape(16.dp),
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = null
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = stringResource(R.string.action_write_poem),
+                            fontFamily = NotoSerifSC,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
-                }
+                )
             }
         }
+    }
+
+    poemPendingDelete?.let { pending ->
+        AlertDialog(
+            onDismissRequest = { poemPendingDelete = null },
+            title = {
+                Text(
+                    text = stringResource(R.string.collection_delete_poem_title),
+                    fontFamily = NotoSerifSC,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.collection_delete_poem_message, pending.poem.title),
+                    fontFamily = NotoSerifSC
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeletePoem(pending.poem.id)
+                        poemPendingDelete = null
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_delete),
+                        color = MaterialTheme.colorScheme.error,
+                        fontFamily = NotoSerifSC
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { poemPendingDelete = null }) {
+                    Text(
+                        text = stringResource(R.string.action_cancel),
+                        fontFamily = NotoSerifSC
+                    )
+                }
+            }
+        )
     }
 }
 
@@ -257,9 +412,7 @@ fun DateHeader(
 fun FavoritePoemItem(
     modifier: Modifier,
     userPoem: UserPoem,
-    onClick: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    showFavoriteAction: Boolean = true
+    onClick: () -> Unit
 ) {
     val poem = userPoem.poem
     Card(
@@ -271,55 +424,43 @@ fun FavoritePoemItem(
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = poem.title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold
-                    )
+            Text(
+                text = poem.title,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = "${poem.dynasty} · ${poem.author}",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.primary
-                    ),
-                    modifier = Modifier.padding(vertical = 4.dp)
-                )
-                Text(
-                    text = poem.content.replace("\n", " "),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            
-            if (showFavoriteAction) {
-                IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        imageVector = Icons.Default.Favorite,
-                        contentDescription = stringResource(R.string.action_remove_favorite),
-                        tint = Color(0xFFE09E87) // 妃红色
-                    )
-                }
-            }
+            )
+            Text(
+                text = "${poem.dynasty} · ${poem.author}",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = MaterialTheme.colorScheme.primary
+                ),
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+            Text(
+                text = poem.content.replace("\n", " "),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
 
 /**
- * 底部居中悬浮的类别切换栏：收藏 / 创作 / 撰写
+ * 底部居中悬浮的类别切换栏：收藏 / 创作
  */
 @Composable
 fun CollectionFloatingBar(
     selectedCategory: CollectionCategory,
-    onCategorySelected: (CollectionCategory) -> Unit,
-    onWritePoemClick: () -> Unit
+    onCategorySelected: (CollectionCategory) -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(24.dp),
@@ -344,29 +485,6 @@ fun CollectionFloatingBar(
                 selected = selectedCategory == CollectionCategory.CREATED,
                 onClick = { onCategorySelected(CollectionCategory.CREATED) }
             )
-            Spacer(modifier = Modifier.width(4.dp))
-            // 撰写入口（替换原 FAB）
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
-                    .clickable(onClick = onWritePoemClick)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = stringResource(R.string.action_write_poem),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-            }
         }
     }
 }
@@ -457,7 +575,9 @@ fun CollectionContentPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             onPoemClick = {},
             onToggleFavorite = { _, _ -> },
-            onWritePoemClick = {}
+            onWritePoemClick = {},
+            onEditPoem = {},
+            onDeletePoem = {}
         )
     }
 }

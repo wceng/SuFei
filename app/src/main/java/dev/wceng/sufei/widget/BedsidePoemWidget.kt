@@ -3,10 +3,8 @@ package dev.wceng.sufei.widget
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -38,6 +36,7 @@ import androidx.glance.text.TextStyle
 import dagger.hilt.android.EntryPointAccessors
 import dev.wceng.sufei.R
 import dev.wceng.sufei.MainActivity
+import dev.wceng.sufei.ui.theme.FeihongColor
 import dev.wceng.sufei.widget.LocalFeihongColor
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.di.PoemRepositoryEntryPoint
@@ -50,7 +49,7 @@ class BedsidePoemWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Single
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val feihongColor = Color(ContextCompat.getColor(context, R.color.feihong))
+        val feihongColor = FeihongColor
         val emptyText = context.getString(R.string.widget_bedside_poem_empty)
         val appWidgetId = (id as? AppWidgetId)?.appWidgetId ?: return
 
@@ -92,7 +91,7 @@ class BedsidePoemWidget : GlanceAppWidget() {
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        val feihongColor = Color(ContextCompat.getColor(context, R.color.feihong))
+        val feihongColor = FeihongColor
         val samplePoem = sampleUserPoem()
 
         provideContent {

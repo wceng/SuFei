@@ -24,6 +24,9 @@ interface PoemDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPoem(poem: PoemEntity)
 
+    @Query("DELETE FROM poems WHERE id = :id")
+    suspend fun deletePoemById(id: String)
+
     @Query("SELECT COUNT(*) FROM poems")
     suspend fun getPoemCount(): Int
 
@@ -31,7 +34,7 @@ interface PoemDao {
         SELECT * FROM poems 
         WHERE (:dynasty IS NULL OR dynasty = :dynasty)
         AND (:tag IS NULL OR tags LIKE '%' || :tag || '%')
-        AND (:tune IS NULL OR title LIKE '%' || :tune || '%')
+        AND (:tune IS NULL OR tune = :tune OR title LIKE '%' || :tune || '%')
         AND (title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR content LIKE '%' || :query || '%')
         LIMIT :limit
     """)

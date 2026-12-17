@@ -66,15 +66,35 @@ class UserPreferencesDataSource(
     }
 
     /**
-     * 登记用户创作的诗词（创作时间戳）
+     * 登记用户创作的诗词（创作时间戳）。
+     * 写入失败时抛出异常，由调用方做回滚处理。
      */
     suspend fun addUserPoem(poemId: String) {
-        updateData { currentPrefs ->
+        userPreferencesStore.updateData { currentPrefs ->
             val userPoemsBuilder = currentPrefs.userPoemsMap.toMutableMap()
             userPoemsBuilder[poemId] = System.currentTimeMillis()
             currentPrefs.toBuilder()
                 .clearUserPoems()
                 .putAllUserPoems(userPoemsBuilder)
+                .build()
+        }
+    }
+
+    /**
+     * 移除用户创作的诗词及其收藏、小组件关联状态
+     */
+    suspend fun removeUserPoem(poemId: String) {
+        userPreferencesStore.updateData { currentPrefs ->
+            val userPoems = currentPrefs.userPoemsMap.toMutableMap().apply { remove(poemId) }
+            val favorites = currentPrefs.favoritesMap.toMutableMap().apply { remove(poemId) }
+            val pinned = currentPrefs.pinnedWidgetPoemsMap.filterValues { it != poemId }
+            currentPrefs.toBuilder()
+                .clearUserPoems()
+                .putAllUserPoems(userPoems)
+                .clearFavorites()
+                .putAllFavorites(favorites)
+                .clearPinnedWidgetPoems()
+                .putAllPinnedWidgetPoems(pinned)
                 .build()
         }
     }

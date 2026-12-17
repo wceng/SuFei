@@ -18,6 +18,7 @@ data class Poem(
     val dynasty: String,         // 朝代
     val content: String,         // 正文
     val tags: List<String>,      // 标签
+    val tune: String? = null,    // 词牌/题材
     val notes: String? = null,   // 注释
     val translation: String? = null, // 译文
     val intro: String? = null,   // 赏析

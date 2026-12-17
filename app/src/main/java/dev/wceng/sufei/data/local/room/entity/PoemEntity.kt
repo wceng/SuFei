@@ -19,6 +19,7 @@ data class PoemEntity(
     val dynasty: String,         // 朝代
     val content: String,         // 正文
     val tags: List<String>,      // 标签
+    val tune: String? = null,    // 词牌/题材
     val notes: String? = null,   // 注释
     val translation: String? = null, // 译文
     val intro: String? = null,   // 赏析
@@ -37,6 +38,7 @@ fun PoemEntity.toPoem(): Poem {
         dynasty = dynasty,
         content = content,
         tags = tags,
+        tune = tune,
         notes = notes,
         translation = translation,
         intro = intro,
@@ -56,6 +58,7 @@ fun Poem.toEntity(): PoemEntity {
         dynasty = dynasty,
         content = content,
         tags = tags,
+        tune = tune,
         notes = notes,
         translation = translation,
         intro = intro,

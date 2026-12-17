@@ -2,6 +2,7 @@ package dev.wceng.sufei.data.repository
 
 import dev.wceng.sufei.data.model.Poet
 import dev.wceng.sufei.data.model.Poem
+import dev.wceng.sufei.data.model.PoemDraft
 import dev.wceng.sufei.data.model.SearchResult
 import dev.wceng.sufei.data.model.Tag
 import dev.wceng.sufei.data.model.Tune
@@ -59,7 +60,17 @@ interface PoemRepository {
     /**
      * 保存用户创作的诗词（写入 poems 表），返回诗词 ID
      */
-    suspend fun saveUserPoem(title: String, content: String, tuneName: String?): String
+    suspend fun saveUserPoem(draft: PoemDraft): String
+
+    /**
+     * 更新用户创作的诗词
+     */
+    suspend fun updateUserPoem(id: String, draft: PoemDraft)
+
+    /**
+     * 删除诗词（用于保存失败时回滚）
+     */
+    suspend fun deleteUserPoem(id: String)
 
     /**
      * 获取用户创作的诗词（创作时间戳复用 favoritedTimestamp 字段）

@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.wceng.sufei.data.local.room.AppDatabase
 import dev.wceng.sufei.data.local.room.PoemDao
+import dev.wceng.sufei.data.local.room.PoemDraftDao
 import dev.wceng.sufei.data.local.room.PoetDao
 import dev.wceng.sufei.data.local.room.TagDao
 import dev.wceng.sufei.data.local.room.TuneDao
@@ -43,6 +44,11 @@ object DatabaseModule {
     @Provides
     fun providePoemDao(database: AppDatabase): PoemDao {
         return database.poemDao()
+    }
+
+    @Provides
+    fun providePoemDraftDao(database: AppDatabase): PoemDraftDao {
+        return database.poemDraftDao()
     }
 
     @Provides
