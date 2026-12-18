@@ -81,13 +81,13 @@ data class TunePattern(
 val samplePatterns = listOf(
     TunePattern("五言绝句", R.string.tune_wuyan_jueju, "⊙○⊙●●，⊙●●○○。\n⊙●⊙○●，⊙○●●○。"),
     TunePattern("七言绝句", R.string.tune_qiyan_jueju, "⊙●○○⊙●●，⊙○●●●○○。\n⊙○●●⊙○●，⊙●○○●●○。"),
-    TunePattern("五言律诗", R.string.tune_wuyan_lvshi, "⊙●○○●，平○●●○。\n⊙○平●●，⊙●●○○。\n⊙●○○●，平○●●○。\n⊙○平●●，⊙●●○○。"),
+    TunePattern("五言律诗", R.string.tune_wuyan_lvshi, "⊙●○○●，○○●●○。\n⊙○○●●，⊙●●○○。\n⊙●○○●，○○●●○。\n⊙○○●●，⊙●●○○。"),
     TunePattern("七言律诗", R.string.tune_qiyan_lvshi, "⊙●○○⊙●●，⊙○●●●○○。\n⊙○●●⊙○●，⊙●○○●●○。\n⊙●○○⊙●●，⊙○●●●○○。\n⊙○●●⊙○●，⊙●○○●●○。"),
-    TunePattern("相见欢", R.string.tune_xiangjianhuan, "⊙○⊙●○○（韵）\n●○○（韵）\n⊙●⊙○⊙●●○○（韵）\n\n⊙○⊙●○○（韵）\n●○○（韵）\n⊙●⊙○⊙●●○○（韵）"),
-    TunePattern("浣溪沙", R.string.tune_huanxisha, "⊙●○○⊙●○（韵）\n⊙○⊙●●○○（韵）\n⊙○⊙●●○○（韵）\n\n⊙●⊙○○●●\n⊙○⊙●●○○（韵）\n⊙○⊙●●○○（韵）"),
-    TunePattern("卜算子", R.string.tune_busuanzi, "⊙●●○○\n⊙●○○●（韵）\n⊙●○○●●○\n⊙●○○●（韵）\n\n⊙●●○○\n⊙●○○●（韵）\n⊙●○○●●○\n⊙●○○●（韵）"),
-    TunePattern("鹧鸪天", R.string.tune_zhegutian, "⊙●○○●●○（韵）\n⊙○⊙●●○○（韵）\n⊙○⊙●○○●\n⊙●○○●●○（韵）\n\n⊙○●\n●○○（韵）\n⊙○⊙●●○○（韵）\n⊙○⊙●○○●\n⊙●○○●●○（韵）"),
-    TunePattern("水调歌头", R.string.tune_shuidiaogetou, "⊙●●○●\n⊙●●○○（韵）\n⊙○⊙●⊙●\n⊙●●○○（韵）\n⊙●⊙○⊙●\n⊙●⊙○⊙●\n⊙●●○○（韵）\n⊙●⊙○●\n⊙●●○○（韵）\n\n⊙○●\n⊙●●\n●○○（韵）\n⊙○⊙●\n⊙●⊙●●○○（韵）\n⊙●⊙○⊙●\n⊙●⊙○⊙●\n⊙●●○○（韵）\n⊙●⊙○●\n⊙●●○○（韵）")
+    TunePattern("相见欢", R.string.tune_xiangjianhuan, "⊙○⊙●○○，●○○，⊙●⊙○⊙●●○○。\n⊙⊙●，⊙⊙●，●○○，⊙●⊙○⊙●●○○。"),
+    TunePattern("浣溪沙", R.string.tune_huanxisha, "⊙●○○⊙●○，⊙○⊙●●○○，⊙○⊙●●○○。\n⊙●⊙○○●●，⊙○⊙●●○○，⊙○⊙●●○○。"),
+    TunePattern("卜算子", R.string.tune_busuanzi, "⊙●●○○，⊙●○○●，⊙●○○●●○，⊙●○○●。\n⊙●●○○，⊙●○○●，⊙●○○●●○，⊙●○○●。"),
+    TunePattern("鹧鸪天", R.string.tune_zhegutian, "⊙●○○●●○，⊙○⊙●●○○，⊙○⊙●○○●，⊙●○○●●○。\n⊙○●，●○○，⊙○⊙●●○○，⊙○⊙●○○●，⊙●○○●●○。"),
+    TunePattern("水调歌头", R.string.tune_shuidiaogetou, "⊙●●○●，⊙●●○○，⊙○⊙●⊙●，⊙●●○○，⊙●⊙○⊙●，⊙●⊙○⊙●，⊙●●○○，⊙●⊙○●，⊙●●○○。\n⊙○●，⊙●●，●○○，⊙○⊙●，⊙●⊙●●○○，⊙●⊙○⊙●，⊙●⊙○⊙●，⊙●●○○，⊙●⊙○●，⊙●●○○。")
 )
 
 sealed class GridCell {
@@ -97,12 +97,31 @@ sealed class GridCell {
 /** 句末标点候选（循环切换顺序） */
 private val punctuationOptions = listOf("，", "。", "？", "！", "；", "、")
 
+private val punctuationChars = punctuationOptions.map { it.first() }.toSet()
+
+/** 方圆格只允许输入文本，标点、空白等其他字符直接忽略 */
+private fun Char.isDisallowedGridInput(): Boolean {
+    if (isWhitespace() || this in punctuationChars) return true
+    return when (Character.getType(this)) {
+        Character.CONNECTOR_PUNCTUATION.toInt(),
+        Character.DASH_PUNCTUATION.toInt(),
+        Character.START_PUNCTUATION.toInt(),
+        Character.END_PUNCTUATION.toInt(),
+        Character.INITIAL_QUOTE_PUNCTUATION.toInt(),
+        Character.FINAL_QUOTE_PUNCTUATION.toInt(),
+        Character.OTHER_PUNCTUATION.toInt() -> true
+        else -> false
+    }
+}
+
 /**
- * 解析结果：rows 每行仅含输入格；defaultPuncts 与 rows 平行，记录每行的句末标点（无则 ""）。
+ * 解析结果：rows 每行仅含输入格；defaultPuncts 与 rows 平行，记录每行的句末标点（无则 ""）；
+ * rowLineIndices 记录每个格子行所属的格律样式行号，用于保存时按样式中的换行位置排版。
  */
 private data class ParsedGrid(
     val rows: List<List<GridCell>>,
-    val defaultPuncts: List<String>
+    val defaultPuncts: List<String>,
+    val rowLineIndices: List<Int>
 )
 
 // --- 逻辑处理 ---
@@ -115,7 +134,8 @@ private fun parsePattern(pattern: String): ParsedGrid {
     var inputIndex = 0
     val rows = mutableListOf<List<GridCell>>()
     val defaultPuncts = mutableListOf<String>()
-    pattern.split('\n').forEach { line ->
+    val rowLineIndices = mutableListOf<Int>()
+    pattern.split('\n').forEachIndexed { lineIndex, line ->
         var producedRow = false
         val row = mutableListOf<GridCell>()
         var trailingPunct = ""
@@ -127,6 +147,7 @@ private fun parsePattern(pattern: String): ParsedGrid {
                     if (row.isNotEmpty()) {
                         rows.add(row.toList())
                         defaultPuncts.add(char.toString())
+                        rowLineIndices.add(lineIndex)
                         row.clear()
                         producedRow = true
                     }
@@ -137,15 +158,17 @@ private fun parsePattern(pattern: String): ParsedGrid {
         if (row.isNotEmpty()) {
             rows.add(row.toList())
             defaultPuncts.add(trailingPunct)
+            rowLineIndices.add(lineIndex)
             producedRow = true
         }
         // 空白行：保留为空行，作为“联/阙”间距
         if (!producedRow) {
             rows.add(emptyList())
             defaultPuncts.add("")
+            rowLineIndices.add(lineIndex)
         }
     }
-    return ParsedGrid(rows, defaultPuncts)
+    return ParsedGrid(rows, defaultPuncts, rowLineIndices)
 }
 
 private data class GridContent(
@@ -155,48 +178,87 @@ private data class GridContent(
 
 /**
  * 将已保存的诗词正文按当前格律回填到格子与句末标点中。
- * 正文按行存储，每行依次为各格汉字及可选的句末标点。
+ * 兼容旧的逐句换行格式，以及新的按联/阙分段的离线诗词格式。
  */
 private fun parseContentToGrid(grid: ParsedGrid, content: String): GridContent {
     val totalSlots = grid.rows.flatten().count { it is GridCell.InputSlot }
     val chars = MutableList(totalSlots) { "" }
     val puncts = MutableList(grid.rows.size) { "" }
-    val lines = content.split('\n')
-    grid.rows.forEachIndexed { rowIndex, row ->
-        val line = lines.getOrNull(rowIndex).orEmpty()
+
+    val nonEmptyRows = grid.rows.mapIndexedNotNull { rowIndex, row ->
         val slots = row.filterIsInstance<GridCell.InputSlot>()
-        slots.forEachIndexed { i, slot ->
-            val c = line.getOrNull(i)
-            if (c != null && !c.isWhitespace()) {
-                chars[slot.index] = c.toString()
+        if (slots.isEmpty()) null else rowIndex to slots
+    }
+
+    var pos = 0
+    nonEmptyRows.forEach { (rowIndex, slots) ->
+        while (pos < content.length && content[pos] == '\n') pos++
+        var filled = 0
+        var punct = ""
+        while (filled < slots.size && pos < content.length) {
+            val ch = content[pos]
+            if (ch == '\n') break
+            if (ch in punctuationChars) {
+                punct = ch.toString()
+                pos++
+                break
             }
+            if (ch != ' ') {
+                chars[slots[filled].index] = ch.toString()
+            }
+            filled++
+            pos++
         }
-        val remainder = line.drop(slots.size)
-        puncts[rowIndex] = remainder.firstOrNull { ch -> punctuationOptions.any { it == ch.toString() } }?.toString()
-            ?: remainder.firstOrNull { !it.isWhitespace() }?.toString()
-            ?: ""
+        if (punct.isEmpty() && pos < content.length && content[pos] in punctuationChars) {
+            punct = content[pos].toString()
+            pos++
+        }
+        if (punct.isNotEmpty()) {
+            puncts[rowIndex] = punct
+        }
     }
     return GridContent(chars, puncts)
 }
 
 /**
- * 将格子与标点序列化为正文文本，每行一句，行尾附带句末标点。
+ * 将格子与标点序列化为正文文本。
+ * 直接按照格律样式中的换行位置分段，不在保存时重新计算排版。
  */
 private fun buildContentText(
-    cellsByLine: List<List<GridCell>>,
+    grid: ParsedGrid,
     chars: List<String>,
     puncts: List<String>
-): String = buildString {
-    cellsByLine.forEachIndexed { rowIndex, line ->
+): String {
+    val paragraphs = mutableListOf<String>()
+    val current = StringBuilder()
+    var currentLineIndex: Int? = null
+
+    grid.rows.forEachIndexed { rowIndex, line ->
+        val lineIndex = grid.rowLineIndices.getOrElse(rowIndex) { 0 }
+        if (line.isNotEmpty() && currentLineIndex != null && lineIndex != currentLineIndex) {
+            if (current.isNotEmpty()) {
+                paragraphs.add(current.toString())
+                current.clear()
+            }
+            currentLineIndex = lineIndex
+        } else if (currentLineIndex == null) {
+            currentLineIndex = lineIndex
+        }
+        if (line.isEmpty()) return@forEachIndexed
+
         line.forEach { cell ->
             when (cell) {
-                is GridCell.InputSlot -> append(chars.getOrElse(cell.index) { "" }.ifEmpty { " " })
+                is GridCell.InputSlot -> current.append(chars.getOrElse(cell.index) { "" }.ifEmpty { " " })
             }
         }
-        puncts.getOrElse(rowIndex) { "" }.takeIf { it.isNotEmpty() }?.let { append(it) }
-        append("\n")
+        puncts.getOrElse(rowIndex) { "" }.takeIf { it.isNotEmpty() }?.let { current.append(it) }
     }
-}.trim()
+    if (current.isNotEmpty()) {
+        paragraphs.add(current.toString())
+    }
+    // 只清理首尾换行符，保留未完成草稿中用于占位的空格
+    return paragraphs.joinToString("\n").trim('\n')
+}
 
 private data class DraftSnapshot(
     val tuneId: String,
@@ -1020,6 +1082,7 @@ fun WritePoemScreen(
     val drafts by viewModel.drafts.collectAsState()
     val draftCount by viewModel.draftCount.collectAsState()
     val incompleteContentMessage = stringResource(R.string.write_poem_incomplete_content)
+    val incompletePunctuationMessage = stringResource(R.string.write_poem_incomplete_punctuation)
 
     // 编辑模式下等待原诗数据加载完成
     if (isLoading) {
@@ -1098,7 +1161,7 @@ fun WritePoemScreen(
     val latestDraftSnapshot by rememberUpdatedState(
         DraftSnapshot(
             tuneId = selectedTune.id,
-            content = buildContentText(cellsByLine, chars, puncts),
+            content = buildContentText(parsed, chars, puncts),
             hasContent = chars.any { it.isNotBlank() }
         )
     )
@@ -1145,7 +1208,9 @@ fun WritePoemScreen(
         val delta = newValue.text.length - oldText.length
         if (delta > 0) {
             val start = (cursorIndex + 1).coerceAtMost(newValue.text.length)
-            val added = newValue.text.substring(start, (start + delta).coerceAtMost(newValue.text.length))
+            val added = newValue.text
+                .substring(start, (start + delta).coerceAtMost(newValue.text.length))
+                .filterNot { it.isDisallowedGridInput() }
             var written = 0
             while (written < added.length && cursorIndex + written < totalInputSlots) {
                 chars[cursorIndex + written] = added[written].toString()
@@ -1171,7 +1236,7 @@ fun WritePoemScreen(
     }
 
     val saveContent: (String, String, String, List<String>) -> Unit = { title, dynasty, author, tags ->
-        val fullContent = buildContentText(cellsByLine, chars, puncts)
+        val fullContent = buildContentText(parsed, chars, puncts)
         saveError = null
         viewModel.savePoem(
             PoemDraft(
@@ -1236,13 +1301,24 @@ fun WritePoemScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
-                    if (chars.isEmpty() || chars.any { it.isBlank() }) {
-                        scope.launch {
-                            snackbarHostState.showSnackbar(incompleteContentMessage)
+                    val hasEmptyPunctuation = cellsByLine.indices.any { rowIndex ->
+                        cellsByLine[rowIndex].isNotEmpty() && puncts.getOrNull(rowIndex).isNullOrBlank()
+                    }
+                    when {
+                        chars.isEmpty() || chars.any { it.isBlank() } -> {
+                            scope.launch {
+                                snackbarHostState.showSnackbar(incompleteContentMessage)
+                            }
                         }
-                    } else {
-                        saveError = null
-                        showSaveDrawer = true
+                        hasEmptyPunctuation -> {
+                            scope.launch {
+                                snackbarHostState.showSnackbar(incompletePunctuationMessage)
+                            }
+                        }
+                        else -> {
+                            saveError = null
+                            showSaveDrawer = true
+                        }
                     }
                 },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -1366,7 +1442,7 @@ fun WritePoemScreen(
                 if (tune != selectedTune) {
                     viewModel.saveDraftBeforeTuneSwitch(
                         tuneId = selectedTune.id,
-                        content = buildContentText(cellsByLine, chars, puncts),
+                        content = buildContentText(parsed, chars, puncts),
                         hasContent = chars.any { it.isNotBlank() }
                     )
                     pendingInitialContent = null
@@ -1383,19 +1459,24 @@ fun WritePoemScreen(
         DraftPickerSheet(
             drafts = drafts,
             onDraftSelected = { draft ->
-                val pattern = samplePatterns.firstOrNull { it.id == draft.tuneId } ?: samplePatterns.first()
-                val gridContent = parseContentToGrid(parsePattern(pattern.pattern), draft.content)
-                val snapshot = latestDraftSnapshot
-                viewModel.switchToDraft(
-                    draft = draft,
-                    previousTuneId = snapshot.tuneId,
-                    previousContent = snapshot.content,
-                    previousHasContent = snapshot.hasContent
-                )
-                selectedTune = pattern
-                pendingInitialContent = gridContent
-                loadVersion++
-                showDraftSheet = false
+                if (viewModel.activeDraftId.value == draft.id) {
+                    // 当前已在编辑该草稿，不重新加载旧快照
+                    showDraftSheet = false
+                } else {
+                    val pattern = samplePatterns.firstOrNull { it.id == draft.tuneId } ?: samplePatterns.first()
+                    val gridContent = parseContentToGrid(parsePattern(pattern.pattern), draft.content)
+                    val snapshot = latestDraftSnapshot
+                    viewModel.switchToDraft(
+                        draft = draft,
+                        previousTuneId = snapshot.tuneId,
+                        previousContent = snapshot.content,
+                        previousHasContent = snapshot.hasContent
+                    )
+                    selectedTune = pattern
+                    pendingInitialContent = gridContent
+                    loadVersion++
+                    showDraftSheet = false
+                }
             },
             onDraftDeleted = { draft ->
                 viewModel.deleteDraft(draft.id)

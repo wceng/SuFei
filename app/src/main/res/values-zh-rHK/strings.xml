@@ -151,6 +151,7 @@
     <string name="write_poem_no_matching_tags">未在標籤庫中找到相關標籤</string>
     <string name="write_poem_saving">儲存中…</string>
     <string name="write_poem_incomplete_content">詩詞內容不完整</string>
+    <string name="write_poem_incomplete_punctuation">標點符號不完整</string>
     <string name="write_poem_tune_format_label">題材格式：</string>
     <string name="write_poem_drafts">草稿箱</string>
     <string name="write_poem_drafts_empty">暫無草稿</string>

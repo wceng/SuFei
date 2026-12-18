@@ -56,6 +56,7 @@ class WritePoemViewModel @AssistedInject constructor(
 
     /** 当前页面绑定的草稿 ID；null 表示未绑定草稿 */
     private val _activeDraftId = MutableStateFlow<Long?>(null)
+    val activeDraftId = _activeDraftId.asStateFlow()
 
     /** 正式保存成功后，页面退出时不再重新写入草稿 */
     private var hasSavedPoem = false
@@ -132,8 +133,8 @@ class WritePoemViewModel @AssistedInject constructor(
             author = draft.author,
             tags = draft.tags
         )
+        _isSaving.value = true
         viewModelScope.launch {
-            _isSaving.value = true
             try {
                 val editing = _editingPoem.value
                 val id: String
@@ -189,31 +190,34 @@ class WritePoemViewModel @AssistedInject constructor(
      * 如果新词牌下没有写内容，则原草稿保持不变。
      */
     fun saveDraftBeforeTuneSwitch(tuneId: String, content: String, hasContent: Boolean) {
-        if (isEditMode || !hasContent || hasSavedPoem) return
+        if (isEditMode || hasSavedPoem) return
         poemDraftRepository.enqueueDraftWrite {
             val metadata = _metadata.value
             val draftId = _activeDraftId.value
-            if (draftId != null) {
-                poemDraftRepository.updateDraft(
-                    id = draftId,
-                    title = metadata.title,
-                    dynasty = metadata.dynasty,
-                    author = metadata.author,
-                    tags = metadata.tags,
-                    tuneId = tuneId,
-                    content = content
-                )
-            } else {
-                poemDraftRepository.insertDraft(
-                    title = metadata.title,
-                    dynasty = metadata.dynasty,
-                    author = metadata.author,
-                    tags = metadata.tags,
-                    tuneId = tuneId,
-                    content = content
-                )
+            if (hasContent) {
+                if (draftId != null) {
+                    poemDraftRepository.updateDraft(
+                        id = draftId,
+                        title = metadata.title,
+                        dynasty = metadata.dynasty,
+                        author = metadata.author,
+                        tags = metadata.tags,
+                        tuneId = tuneId,
+                        content = content
+                    )
+                } else {
+                    poemDraftRepository.insertDraft(
+                        title = metadata.title,
+                        dynasty = metadata.dynasty,
+                        author = metadata.author,
+                        tags = metadata.tags,
+                        tuneId = tuneId,
+                        content = content
+                    )
+                }
             }
-            // 切换词牌后解绑旧草稿；若原先编辑的是草稿，同时清空元数据开始新作品
+            // 无论当前是否有内容，切换词牌后都解除旧草稿绑定，
+            // 避免旧草稿绑定残留导致新词牌内容覆盖原草稿
             _activeDraftId.value = null
             if (draftId != null) {
                 _metadata.value = DraftMetadata()
@@ -253,6 +257,8 @@ class WritePoemViewModel @AssistedInject constructor(
     ) {
         if (isEditMode) return
         val previousDraftId = _activeDraftId.value
+        // 当前已是该草稿时不重新绑定，避免重新加载旧的草稿快照覆盖页面上的修改
+        if (previousDraftId == draft.id) return
         val previousMetadata = _metadata.value
         _activeDraftId.value = draft.id
         _metadata.value = DraftMetadata(
@@ -261,17 +267,29 @@ class WritePoemViewModel @AssistedInject constructor(
             author = draft.author,
             tags = draft.tags
         )
-        if (previousDraftId != null && previousHasContent) {
+        if (previousHasContent) {
             poemDraftRepository.enqueueDraftWrite {
-                poemDraftRepository.updateDraft(
-                    id = previousDraftId,
-                    title = previousMetadata.title,
-                    dynasty = previousMetadata.dynasty,
-                    author = previousMetadata.author,
-                    tags = previousMetadata.tags,
-                    tuneId = previousTuneId,
-                    content = previousContent
-                )
+                if (previousDraftId != null) {
+                    poemDraftRepository.updateDraft(
+                        id = previousDraftId,
+                        title = previousMetadata.title,
+                        dynasty = previousMetadata.dynasty,
+                        author = previousMetadata.author,
+                        tags = previousMetadata.tags,
+                        tuneId = previousTuneId,
+                        content = previousContent
+                    )
+                } else {
+                    // 未绑定草稿的新写内容在切换草稿前也先存入草稿箱，避免丢失
+                    poemDraftRepository.insertDraft(
+                        title = previousMetadata.title,
+                        dynasty = previousMetadata.dynasty,
+                        author = previousMetadata.author,
+                        tags = previousMetadata.tags,
+                        tuneId = previousTuneId,
+                        content = previousContent
+                    )
+                }
             }
         }
     }
