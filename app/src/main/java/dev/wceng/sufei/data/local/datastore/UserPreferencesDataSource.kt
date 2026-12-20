@@ -23,7 +23,7 @@ class UserPreferencesDataSource(
                 fontSizeMultiplier = if (proto.fontSizeMultiplier == 0f) 1.0f else proto.fontSizeMultiplier,
                 lineHeightMultiplier = if (proto.lineHeightMultiplier == 0f) 1.0f else proto.lineHeightMultiplier,
                 useDynamicColor = proto.useDynamicColor,
-                fontFamily = AppFont.fromId(proto.fontFamilyName),
+                fontFamilyId = if (proto.fontFamilyName.isEmpty() || proto.fontFamilyName == "Serif") AppFont.NOTO_SERIF_SC.id else proto.fontFamilyName,
                 dailyPoemId = proto.dailyPoemId,
                 lastUpdateMillis = proto.lastUpdateMillis,
                 pinnedWidgetPoems = proto.pinnedWidgetPoemsMap.mapKeys { it.key.toInt() },
@@ -112,8 +112,8 @@ class UserPreferencesDataSource(
         updateData { it.toBuilder().setUseDynamicColor(use).build() }
     }
 
-    suspend fun setFontFamily(font: AppFont) {
-        updateData { it.toBuilder().setFontFamilyName(font.id).build() }
+    suspend fun setFontFamilyId(id: String) {
+        updateData { it.toBuilder().setFontFamilyName(id).build() }
     }
 
     suspend fun setChineseVariant(variant: ChineseVariant) {

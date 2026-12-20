@@ -25,6 +25,14 @@
     <string name="font_system_default">系统默认字体</string>
     <string name="font_system_serif">系统衬线字体</string>
     <string name="font_preview_sample">山高月小，水落石出</string>
+    <string name="font_section_builtin">内置字体</string>
+    <string name="font_section_custom">已导入字体</string>
+    <string name="font_import_action">＋ 导入字体文件…</string>
+    <string name="font_import_success">字体已导入</string>
+    <string name="font_import_failed">无法识别该字体文件，请选择有效的 TTF 或 OTF 字体</string>
+    <string name="font_delete_title">删除字体</string>
+    <string name="font_delete_message">确定要删除字体“%1$s”吗？</string>
+    <string name="font_delete_fallback_toast">已删除字体，已恢复默认字体</string>
 
     <!-- Feedback -->
     <string name="feedback_dialog_title">提交问题或建议</string>

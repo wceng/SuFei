@@ -1,5 +1,6 @@
 package dev.wceng.sufei.ui.screens.settings
 
+import android.net.Uri
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
@@ -7,7 +8,9 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.wceng.sufei.data.model.AppFont
 import dev.wceng.sufei.data.model.ChineseVariant
+import dev.wceng.sufei.data.model.CustomFont
 import dev.wceng.sufei.data.model.UserPreferences
+import dev.wceng.sufei.data.repository.CustomFontRepository
 import dev.wceng.sufei.data.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +20,8 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val customFontRepository: CustomFontRepository
 ) : ViewModel() {
 
     val userPreferences: StateFlow<UserPreferences> = userPreferencesRepository.userPreferences
@@ -25,6 +29,13 @@ class SettingsViewModel @Inject constructor(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = UserPreferences()
+        )
+
+    val customFonts: StateFlow<List<CustomFont>> = customFontRepository.customFonts
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
         )
 
     fun setFontSizeMultiplier(multiplier: Float) {
@@ -45,18 +56,41 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setFontFamily(font: AppFont) {
+    fun setFontFamilyId(id: String) {
         viewModelScope.launch {
-            userPreferencesRepository.setFontFamily(font)
+            userPreferencesRepository.setFontFamilyId(id)
+        }
+    }
+
+    fun importFont(uri: Uri, onResult: (Result<CustomFont>) -> Unit) {
+        viewModelScope.launch {
+            val result = customFontRepository.importFont(uri)
+            if (result.isSuccess) {
+                val customFont = result.getOrNull()
+                if (customFont != null) {
+                    userPreferencesRepository.setFontFamilyId("custom:${customFont.fileName}")
+                }
+            }
+            onResult(result)
+        }
+    }
+
+    fun deleteFont(fileName: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val currentPrefs = userPreferences.value
+            val isCurrentActive = currentPrefs.fontFamilyId == "custom:$fileName"
+            val deleted = customFontRepository.deleteFont(fileName)
+            if (deleted && isCurrentActive) {
+                userPreferencesRepository.setFontFamilyId(AppFont.NOTO_SERIF_SC.id)
+            }
+            onResult(isCurrentActive)
         }
     }
 
     fun setChineseVariant(variant: ChineseVariant) {
         viewModelScope.launch {
-            // 1. 更新持久化存储 (用于内容转换)
             userPreferencesRepository.setChineseVariant(variant)
 
-            // 2. 立即应用 UI 语言
             val localeTag = when (variant) {
                 ChineseVariant.SIMPLIFIED -> "zh-Hans-CN"
                 ChineseVariant.TRADITIONAL_HK -> "zh-Hant-HK"

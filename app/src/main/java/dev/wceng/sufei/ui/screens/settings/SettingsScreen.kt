@@ -7,8 +7,20 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -17,9 +29,23 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.TextFormat
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -31,8 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.wceng.sufei.BuildConfig
 import dev.wceng.sufei.R
-import dev.wceng.sufei.data.model.AppFont
 import dev.wceng.sufei.data.model.ChineseVariant
+import dev.wceng.sufei.data.model.CustomFont
+import dev.wceng.sufei.data.model.FontOption
 import dev.wceng.sufei.data.model.UserPreferences
 import dev.wceng.sufei.ui.theme.SuFeiTheme
 import dev.wceng.sufei.ui.theme.labelRes
@@ -44,14 +71,42 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val userPreferences by viewModel.userPreferences.collectAsState()
+    val customFonts by viewModel.customFonts.collectAsState()
     var showIssueDialog by rememberSaveable { mutableStateOf(false) }
+
+    val fontImportSuccessMsg = stringResource(R.string.font_import_success)
+    val fontImportFailedMsg = stringResource(R.string.font_import_failed)
+    val fontDeleteFallbackMsg = stringResource(R.string.font_delete_fallback_toast)
+
+    val fontPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importFont(uri) { result ->
+                if (result.isSuccess) {
+                    Toast.makeText(context, fontImportSuccessMsg, Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, fontImportFailedMsg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     SettingsContent(
         userPreferences = userPreferences,
+        customFonts = customFonts,
         onFontSizeChange = viewModel::setFontSizeMultiplier,
         onLineHeightChange = viewModel::setLineHeightMultiplier,
         onDynamicColorToggle = viewModel::setUseDynamicColor,
-        onFontFamilyChange = viewModel::setFontFamily,
+        onSelectFontId = viewModel::setFontFamilyId,
+        onImportFontClick = { fontPickerLauncher.launch("*/*") },
+        onDeleteCustomFont = { custom ->
+            viewModel.deleteFont(custom.fileName) { wasCurrentActive ->
+                if (wasCurrentActive) {
+                    Toast.makeText(context, fontDeleteFallbackMsg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        },
         onChineseVariantChange = viewModel::setChineseVariant,
         onSubmitIssue = { showIssueDialog = true }
     )
@@ -71,14 +126,26 @@ fun SettingsScreen(
 @Composable
 fun SettingsContent(
     userPreferences: UserPreferences,
+    customFonts: List<CustomFont>,
     onFontSizeChange: (Float) -> Unit,
     onLineHeightChange: (Float) -> Unit,
     onDynamicColorToggle: (Boolean) -> Unit,
-    onFontFamilyChange: (AppFont) -> Unit,
+    onSelectFontId: (String) -> Unit,
+    onImportFontClick: () -> Unit,
+    onDeleteCustomFont: (CustomFont) -> Unit,
     onChineseVariantChange: (ChineseVariant) -> Unit,
     onSubmitIssue: () -> Unit
 ) {
     var showFontDialog by rememberSaveable { mutableStateOf(false) }
+
+    val currentFontLabel = remember(userPreferences.fontFamilyId, customFonts) {
+        if (FontOption.isCustomId(userPreferences.fontFamilyId)) {
+            val fileName = FontOption.extractFileName(userPreferences.fontFamilyId)
+            customFonts.firstOrNull { it.fileName == fileName }?.displayName
+        } else {
+            null
+        }
+    } ?: stringResource(userPreferences.builtInFont.labelRes)
 
     Scaffold(
         topBar = {
@@ -105,7 +172,7 @@ fun SettingsContent(
 
             SettingsValueItem(
                 label = stringResource(R.string.settings_font_family),
-                value = stringResource(userPreferences.fontFamily.labelRes),
+                value = currentFontLabel,
                 onClick = { showFontDialog = true }
             )
             
@@ -167,8 +234,14 @@ fun SettingsContent(
 
     if (showFontDialog) {
         FontFamilyDialog(
-            selectedFont = userPreferences.fontFamily,
-            onSelect = onFontFamilyChange,
+            selectedFontId = userPreferences.fontFamilyId,
+            customFonts = customFonts,
+            onSelectFontId = onSelectFontId,
+            onImportClick = {
+                showFontDialog = false
+                onImportFontClick()
+            },
+            onDeleteFont = onDeleteCustomFont,
             onDismiss = { showFontDialog = false }
         )
     }
@@ -387,10 +460,13 @@ fun SettingsContentPreview() {
     SuFeiTheme {
         SettingsContent(
             userPreferences = UserPreferences(),
+            customFonts = emptyList(),
             onFontSizeChange = {},
             onLineHeightChange = {},
             onDynamicColorToggle = {},
-            onFontFamilyChange = {},
+            onSelectFontId = {},
+            onImportFontClick = {},
+            onDeleteCustomFont = {},
             onChineseVariantChange = {},
             onSubmitIssue = {}
         )

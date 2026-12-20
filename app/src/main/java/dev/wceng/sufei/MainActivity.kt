@@ -15,6 +15,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import dagger.hilt.android.AndroidEntryPoint
 import dev.wceng.sufei.data.model.UserPreferences
 import dev.wceng.sufei.widget.DailyPoemWidgetReceiver
+import dev.wceng.sufei.data.repository.CustomFontRepository
 import dev.wceng.sufei.data.repository.ImportState
 import dev.wceng.sufei.data.repository.UserPreferencesRepository
 import dev.wceng.sufei.ui.SuFeiApp
@@ -42,6 +43,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
 
+    @Inject
+    lateinit var customFontRepository: CustomFontRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -53,10 +57,13 @@ class MainActivity : AppCompatActivity() {
             // 直接从仓库收集用户偏好流
             val userPreferences by userPreferencesRepository.userPreferences
                 .collectAsState(initial = UserPreferences())
+            val customFonts by customFontRepository.customFonts
+                .collectAsState(initial = emptyList())
 
             SuFeiTheme(
                 dynamicColor = userPreferences.useDynamicColor,
-                fontFamily = userPreferences.fontFamily
+                fontFamilyId = userPreferences.fontFamilyId,
+                customFonts = customFonts
             ) {
                 val splashViewModel: SplashViewModel = hiltViewModel()
                 val importState by splashViewModel.importState.collectAsState()
