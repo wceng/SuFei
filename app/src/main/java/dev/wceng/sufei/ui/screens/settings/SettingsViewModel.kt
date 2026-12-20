@@ -5,6 +5,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.wceng.sufei.data.model.AppFont
 import dev.wceng.sufei.data.model.ChineseVariant
 import dev.wceng.sufei.data.model.UserPreferences
 import dev.wceng.sufei.data.repository.UserPreferencesRepository
@@ -44,9 +45,9 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setFontFamilyName(name: String) {
+    fun setFontFamily(font: AppFont) {
         viewModelScope.launch {
-            userPreferencesRepository.setFontFamilyName(name)
+            userPreferencesRepository.setFontFamily(font)
         }
     }
 

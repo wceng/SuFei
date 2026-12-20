@@ -16,6 +16,26 @@
     <string name="settings_section_appearance">外观定制</string>
     <string name="settings_dynamic_color">Material You 动态色彩</string>
     <string name="settings_version">素扉 v%s</string>
+    <string name="settings_section_feedback">反馈与建议</string>
+    <string name="settings_feedback_issue">提交问题或建议</string>
+    <string name="settings_feedback_issue_summary">前往 GitHub 提交 Issue</string>
+    <string name="settings_font_family">阅读字体</string>
+    <string name="font_family_dialog_title">选择字体</string>
+    <string name="font_noto_serif_sc">思源宋体</string>
+    <string name="font_system_default">系统默认字体</string>
+    <string name="font_system_serif">系统衬线字体</string>
+    <string name="font_preview_sample">山高月小，水落石出</string>
+
+    <!-- Feedback -->
+    <string name="feedback_dialog_title">提交问题或建议</string>
+    <string name="feedback_title_label">问题标题</string>
+    <string name="feedback_title_placeholder">简要描述问题或建议</string>
+    <string name="feedback_content_label">问题描述</string>
+    <string name="feedback_content_placeholder">请详细描述遇到的问题或建议…</string>
+    <string name="feedback_dialog_submit">前往提交</string>
+    <string name="feedback_no_browser">未找到可用浏览器，链接已复制</string>
+    <string name="feedback_long_content_copied">内容较长，已复制到剪贴板，请粘贴到正文中</string>
+    <string name="feedback_clipboard_label">问题反馈</string>
 
     <!-- Chinese Variants -->
     <string name="variant_simplified">简体中文（中国大陆）</string>

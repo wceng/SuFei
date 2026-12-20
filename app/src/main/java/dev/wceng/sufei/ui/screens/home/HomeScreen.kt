@@ -26,7 +26,7 @@ import dev.wceng.sufei.R
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.ui.components.DraggableCard
 import dev.wceng.sufei.ui.theme.FeihongColor
-import dev.wceng.sufei.ui.theme.NotoSerifSC
+import dev.wceng.sufei.ui.theme.LocalAppFontFamily
 import dev.wceng.sufei.util.PoemExtractor
 
 @Composable
@@ -209,7 +209,7 @@ private fun PoemCardContent(
                     columnSpacing = 12.dp,
                     maxCharsPerColumn = 8,
                     style = MaterialTheme.typography.displaySmall.copy(
-                        fontFamily = NotoSerifSC,
+                        fontFamily = LocalAppFontFamily.current,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                         fontSize = 24.sp
@@ -228,7 +228,7 @@ private fun PoemCardContent(
                         text = poem.author,
                         spacing = 2.dp,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = NotoSerifSC,
+                            fontFamily = LocalAppFontFamily.current,
                             color = FeihongColor,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp
@@ -247,7 +247,7 @@ private fun PoemCardContent(
                         text = line,
                         spacing = 6.dp,
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontFamily = NotoSerifSC,
+                            fontFamily = LocalAppFontFamily.current,
                             fontWeight = FontWeight.Normal,
                             lineHeight = 36.sp,
                             letterSpacing = 1.5.sp,

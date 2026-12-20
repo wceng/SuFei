@@ -55,7 +55,8 @@ class MainActivity : AppCompatActivity() {
                 .collectAsState(initial = UserPreferences())
 
             SuFeiTheme(
-                dynamicColor = userPreferences.useDynamicColor
+                dynamicColor = userPreferences.useDynamicColor,
+                fontFamily = userPreferences.fontFamily
             ) {
                 val splashViewModel: SplashViewModel = hiltViewModel()
                 val importState by splashViewModel.importState.collectAsState()

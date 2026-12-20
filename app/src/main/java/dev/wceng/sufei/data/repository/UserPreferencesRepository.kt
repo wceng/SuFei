@@ -1,5 +1,6 @@
 package dev.wceng.sufei.data.repository
 
+import dev.wceng.sufei.data.model.AppFont
 import dev.wceng.sufei.data.model.ChineseVariant
 import dev.wceng.sufei.data.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
@@ -16,7 +17,7 @@ interface UserPreferencesRepository {
     suspend fun setFontSizeMultiplier(multiplier: Float)
     suspend fun setLineHeightMultiplier(multiplier: Float)
     suspend fun setUseDynamicColor(use: Boolean)
-    suspend fun setFontFamilyName(name: String)
+    suspend fun setFontFamily(font: AppFont)
     suspend fun setChineseVariant(variant: ChineseVariant)
     suspend fun updateDailyPoem(poemId: String, timestamp: Long)
 }

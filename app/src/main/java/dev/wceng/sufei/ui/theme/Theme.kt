@@ -7,9 +7,12 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import dev.wceng.sufei.data.model.AppFont
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -256,6 +259,7 @@ fun SuFeiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = false,
+    fontFamily: AppFont = AppFont.NOTO_SERIF_SC,
     content: @Composable() () -> Unit
 ) {
   val colorScheme = when {
@@ -267,11 +271,15 @@ fun SuFeiTheme(
       darkTheme -> darkScheme
       else -> lightScheme
   }
+  val resolvedFontFamily = remember(fontFamily) { fontFamily.toFontFamily() }
+  val typography = remember(resolvedFontFamily) { suFeiTypography(resolvedFontFamily) }
 
-  MaterialTheme(
-    colorScheme = colorScheme,
-    typography = Typography,
-    content = content
-  )
+  CompositionLocalProvider(LocalAppFontFamily provides resolvedFontFamily) {
+    MaterialTheme(
+      colorScheme = colorScheme,
+      typography = typography,
+      content = content
+    )
+  }
 }
 

@@ -65,7 +65,7 @@ import dev.wceng.sufei.ui.components.SuFeiSearchField
 import dev.wceng.sufei.ui.components.SwipeAction
 import dev.wceng.sufei.ui.components.SwipeActionsRow
 import dev.wceng.sufei.ui.theme.FeihongColor
-import dev.wceng.sufei.ui.theme.NotoSerifSC
+import dev.wceng.sufei.ui.theme.LocalAppFontFamily
 import dev.wceng.sufei.util.ChineseConverter
 import kotlinx.coroutines.launch
 
@@ -332,7 +332,7 @@ fun PoemCell(
         Text(
             text = text,
             style = TextStyle(
-                fontFamily = NotoSerifSC,
+                fontFamily = LocalAppFontFamily.current,
                 fontSize = 20.sp,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface
@@ -352,7 +352,7 @@ fun PunctuationSlot(text: String, onClick: () -> Unit, size: Dp = 36.dp) {
         Text(
             text = text.ifEmpty { "·" },
             style = TextStyle(
-                fontFamily = NotoSerifSC,
+                fontFamily = LocalAppFontFamily.current,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (text.isEmpty())
@@ -387,7 +387,7 @@ private fun PunctMenuItem(
         Text(
             text = text,
             style = TextStyle(
-                fontFamily = NotoSerifSC,
+                fontFamily = LocalAppFontFamily.current,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (isSelected)
@@ -569,7 +569,7 @@ private fun TunePickerSheet(
         ) {
             Text(
                 text = stringResource(R.string.write_poem_select_tune),
-                fontFamily = NotoSerifSC,
+                fontFamily = LocalAppFontFamily.current,
                 fontSize = 20.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
@@ -607,7 +607,7 @@ private fun TunePickerSheet(
                         headlineContent = {
                             Text(
                                 text = stringResource(tune.nameRes),
-                                fontFamily = NotoSerifSC,
+                                fontFamily = LocalAppFontFamily.current,
                                 fontSize = 18.sp,
                                 color = if (isSelected)
                                     MaterialTheme.colorScheme.primary
@@ -620,7 +620,7 @@ private fun TunePickerSheet(
                             tune.pattern.split('\n').firstOrNull()?.let { firstLine ->
                                 Text(
                                     text = firstLine,
-                                    fontFamily = NotoSerifSC,
+                                    fontFamily = LocalAppFontFamily.current,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                 )
@@ -692,7 +692,7 @@ private fun DraftPickerSheet(
         ) {
             Text(
                 text = stringResource(R.string.write_poem_drafts),
-                fontFamily = NotoSerifSC,
+                fontFamily = LocalAppFontFamily.current,
                 fontSize = 20.sp,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
@@ -715,7 +715,7 @@ private fun DraftPickerSheet(
                 ) {
                     Text(
                         text = stringResource(R.string.write_poem_drafts_empty),
-                        fontFamily = NotoSerifSC,
+                        fontFamily = LocalAppFontFamily.current,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )
                 }
@@ -758,7 +758,7 @@ private fun DraftPickerSheet(
                                 headlineContent = {
                                     Text(
                                         text = draft.title.ifBlank { titlePlaceholder },
-                                        fontFamily = NotoSerifSC,
+                                        fontFamily = LocalAppFontFamily.current,
                                         fontSize = 17.sp,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -766,7 +766,7 @@ private fun DraftPickerSheet(
                                 supportingContent = {
                                     Text(
                                         text = if (preview.isEmpty()) tuneLabel else "$tuneLabel · $preview",
-                                        fontFamily = NotoSerifSC,
+                                        fontFamily = LocalAppFontFamily.current,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                         maxLines = 2,
@@ -851,7 +851,7 @@ private fun SavePoemBottomSheet(
                 Text(
                     text = stringResource(R.string.write_poem_info_title),
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = NotoSerifSC,
+                        fontFamily = LocalAppFontFamily.current,
                         fontWeight = FontWeight.Bold
                     ),
                     color = MaterialTheme.colorScheme.onSurface
@@ -861,8 +861,8 @@ private fun SavePoemBottomSheet(
                 OutlinedTextField(
                     value = poemTitle,
                     onValueChange = { poemTitle = it },
-                    label = { Text(stringResource(R.string.write_poem_field_title), fontFamily = NotoSerifSC) },
-                    placeholder = { Text(stringResource(R.string.write_poem_title_placeholder), fontFamily = NotoSerifSC) },
+                    label = { Text(stringResource(R.string.write_poem_field_title), fontFamily = LocalAppFontFamily.current) },
+                    placeholder = { Text(stringResource(R.string.write_poem_title_placeholder), fontFamily = LocalAppFontFamily.current) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
@@ -876,8 +876,8 @@ private fun SavePoemBottomSheet(
                     OutlinedTextField(
                         value = dynasty,
                         onValueChange = { dynasty = it },
-                        label = { Text(stringResource(R.string.write_poem_field_dynasty), fontFamily = NotoSerifSC) },
-                        placeholder = { Text(stringResource(R.string.write_poem_dynasty_placeholder), fontFamily = NotoSerifSC) },
+                        label = { Text(stringResource(R.string.write_poem_field_dynasty), fontFamily = LocalAppFontFamily.current) },
+                        placeholder = { Text(stringResource(R.string.write_poem_dynasty_placeholder), fontFamily = LocalAppFontFamily.current) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
@@ -885,8 +885,8 @@ private fun SavePoemBottomSheet(
                     OutlinedTextField(
                         value = author,
                         onValueChange = { author = it },
-                        label = { Text(stringResource(R.string.write_poem_field_author), fontFamily = NotoSerifSC) },
-                        placeholder = { Text(stringResource(R.string.write_poem_author_placeholder), fontFamily = NotoSerifSC) },
+                        label = { Text(stringResource(R.string.write_poem_field_author), fontFamily = LocalAppFontFamily.current) },
+                        placeholder = { Text(stringResource(R.string.write_poem_author_placeholder), fontFamily = LocalAppFontFamily.current) },
                         singleLine = true,
                         modifier = Modifier.weight(1.5f),
                         shape = RoundedCornerShape(12.dp)
@@ -907,7 +907,7 @@ private fun SavePoemBottomSheet(
                     Text(
                         text = stringResource(R.string.write_poem_select_tags),
                         style = MaterialTheme.typography.titleSmall.copy(
-                            fontFamily = NotoSerifSC,
+                            fontFamily = LocalAppFontFamily.current,
                             fontWeight = FontWeight.Medium
                         ),
                         color = MaterialTheme.colorScheme.onSurface
@@ -917,7 +917,7 @@ private fun SavePoemBottomSheet(
                     OutlinedTextField(
                         value = tagSearchQuery,
                         onValueChange = { tagSearchQuery = it },
-                        placeholder = { Text(stringResource(R.string.action_search), fontFamily = NotoSerifSC, fontSize = 14.sp) },
+                        placeholder = { Text(stringResource(R.string.action_search), fontFamily = LocalAppFontFamily.current, fontSize = 14.sp) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
                         trailingIcon = {
                             if (tagSearchQuery.isNotEmpty()) {
@@ -944,7 +944,7 @@ private fun SavePoemBottomSheet(
                         ) {
                             Text(
                                 text = stringResource(R.string.write_poem_selected_tags, selectedTags.size),
-                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = NotoSerifSC),
+                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = LocalAppFontFamily.current),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
                             FlowRow(
@@ -965,7 +965,7 @@ private fun SavePoemBottomSheet(
                                         ) {
                                             Text(
                                                 text = selectedTag,
-                                                fontFamily = NotoSerifSC,
+                                                fontFamily = LocalAppFontFamily.current,
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Medium
                                             )
@@ -990,14 +990,14 @@ private fun SavePoemBottomSheet(
                         } else {
                             stringResource(R.string.write_poem_matched_tags)
                         },
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = NotoSerifSC),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = LocalAppFontFamily.current),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
 
                     if (displayedTags.isEmpty()) {
                         Text(
                             text = stringResource(R.string.write_poem_no_matching_tags),
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = NotoSerifSC),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalAppFontFamily.current),
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
@@ -1014,7 +1014,7 @@ private fun SavePoemBottomSheet(
                                     onClick = {
                                         if (isSelected) selectedTags.remove(tag) else selectedTags.add(tag)
                                     },
-                                    label = { Text(tag, fontFamily = NotoSerifSC) },
+                                    label = { Text(tag, fontFamily = LocalAppFontFamily.current) },
                                     leadingIcon = if (isSelected) {
                                         { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                                     } else null,
@@ -1028,7 +1028,7 @@ private fun SavePoemBottomSheet(
                 if (errorMessage != null) {
                     Text(
                         text = errorMessage,
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = NotoSerifSC),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalAppFontFamily.current),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -1059,7 +1059,7 @@ private fun SavePoemBottomSheet(
                     } else {
                         stringResource(R.string.write_poem_save)
                     },
-                    fontFamily = NotoSerifSC,
+                    fontFamily = LocalAppFontFamily.current,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onPrimary
@@ -1259,7 +1259,7 @@ fun WritePoemScreen(
                 title = {
                     Text(
                         text = stringResource(R.string.action_write_poem),
-                        fontFamily = NotoSerifSC,
+                        fontFamily = LocalAppFontFamily.current,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -1337,7 +1337,7 @@ fun WritePoemScreen(
                     )
                     Text(
                         text = stringResource(R.string.write_poem_save),
-                        fontFamily = NotoSerifSC,
+                        fontFamily = LocalAppFontFamily.current,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -1369,13 +1369,13 @@ fun WritePoemScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.write_poem_tune_format_label),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = NotoSerifSC),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = LocalAppFontFamily.current),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
                             text = stringResource(selectedTune.nameRes),
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = NotoSerifSC,
+                                fontFamily = LocalAppFontFamily.current,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             color = MaterialTheme.colorScheme.primary
@@ -1425,7 +1425,7 @@ fun WritePoemScreen(
                 // 平仄图例
                 Text(
                     text = stringResource(R.string.write_poem_metrical_legend),
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = NotoSerifSC),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = LocalAppFontFamily.current),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 )
 

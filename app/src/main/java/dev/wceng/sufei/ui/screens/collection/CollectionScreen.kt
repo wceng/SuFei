@@ -46,7 +46,7 @@ import dev.wceng.sufei.ui.components.SuFeiSearchField
 import dev.wceng.sufei.ui.components.SwipeAction
 import dev.wceng.sufei.ui.components.SwipeActionsRow
 import dev.wceng.sufei.ui.navigation.NavigationResult
-import dev.wceng.sufei.ui.theme.NotoSerifSC
+import dev.wceng.sufei.ui.theme.LocalAppFontFamily
 import dev.wceng.sufei.ui.theme.SuFeiTheme
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -338,7 +338,7 @@ fun CollectionContent(
                     text = {
                         Text(
                             text = stringResource(R.string.action_write_poem),
-                            fontFamily = NotoSerifSC,
+                            fontFamily = LocalAppFontFamily.current,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -353,14 +353,14 @@ fun CollectionContent(
             title = {
                 Text(
                     text = stringResource(R.string.collection_delete_poem_title),
-                    fontFamily = NotoSerifSC,
+                    fontFamily = LocalAppFontFamily.current,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = stringResource(R.string.collection_delete_poem_message, pending.poem.title),
-                    fontFamily = NotoSerifSC
+                    fontFamily = LocalAppFontFamily.current
                 )
             },
             confirmButton = {
@@ -373,7 +373,7 @@ fun CollectionContent(
                     Text(
                         text = stringResource(R.string.action_delete),
                         color = MaterialTheme.colorScheme.error,
-                        fontFamily = NotoSerifSC
+                        fontFamily = LocalAppFontFamily.current
                     )
                 }
             },
@@ -381,7 +381,7 @@ fun CollectionContent(
                 TextButton(onClick = { poemPendingDelete = null }) {
                     Text(
                         text = stringResource(R.string.action_cancel),
-                        fontFamily = NotoSerifSC
+                        fontFamily = LocalAppFontFamily.current
                     )
                 }
             }

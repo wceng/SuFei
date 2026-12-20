@@ -1,6 +1,7 @@
 package dev.wceng.sufei.data.repository
 
 import dev.wceng.sufei.data.local.datastore.UserPreferencesDataSource
+import dev.wceng.sufei.data.model.AppFont
 import dev.wceng.sufei.data.model.ChineseVariant
 import dev.wceng.sufei.data.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
@@ -38,8 +39,8 @@ class UserPreferencesRepositoryImpl @Inject constructor(
         dataSource.setUseDynamicColor(use)
     }
 
-    override suspend fun setFontFamilyName(name: String) {
-        dataSource.setFontFamilyName(name)
+    override suspend fun setFontFamily(font: AppFont) {
+        dataSource.setFontFamily(font)
     }
 
     override suspend fun setChineseVariant(variant: ChineseVariant) {

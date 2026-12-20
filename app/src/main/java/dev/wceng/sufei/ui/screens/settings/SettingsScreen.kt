@@ -1,18 +1,29 @@
 package dev.wceng.sufei.ui.screens.settings
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.TextFormat
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -20,24 +31,40 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.wceng.sufei.BuildConfig
 import dev.wceng.sufei.R
+import dev.wceng.sufei.data.model.AppFont
 import dev.wceng.sufei.data.model.ChineseVariant
 import dev.wceng.sufei.data.model.UserPreferences
 import dev.wceng.sufei.ui.theme.SuFeiTheme
+import dev.wceng.sufei.ui.theme.labelRes
+import dev.wceng.sufei.util.FeedbackLinkBuilder
 
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     val userPreferences by viewModel.userPreferences.collectAsState()
+    var showIssueDialog by rememberSaveable { mutableStateOf(false) }
 
     SettingsContent(
         userPreferences = userPreferences,
         onFontSizeChange = viewModel::setFontSizeMultiplier,
         onLineHeightChange = viewModel::setLineHeightMultiplier,
         onDynamicColorToggle = viewModel::setUseDynamicColor,
-        onFontFamilyChange = viewModel::setFontFamilyName,
-        onChineseVariantChange = viewModel::setChineseVariant
+        onFontFamilyChange = viewModel::setFontFamily,
+        onChineseVariantChange = viewModel::setChineseVariant,
+        onSubmitIssue = { showIssueDialog = true }
     )
+
+    if (showIssueDialog) {
+        IssueFeedbackDialog(
+            onDismiss = { showIssueDialog = false },
+            onSubmit = { title, content ->
+                showIssueDialog = false
+                openGitHubIssue(context, title, content)
+            }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,9 +74,12 @@ fun SettingsContent(
     onFontSizeChange: (Float) -> Unit,
     onLineHeightChange: (Float) -> Unit,
     onDynamicColorToggle: (Boolean) -> Unit,
-    onFontFamilyChange: (String) -> Unit,
-    onChineseVariantChange: (ChineseVariant) -> Unit
+    onFontFamilyChange: (AppFont) -> Unit,
+    onChineseVariantChange: (ChineseVariant) -> Unit,
+    onSubmitIssue: () -> Unit
 ) {
+    var showFontDialog by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -72,6 +102,12 @@ fun SettingsContent(
         ) {
             // 阅读偏好组
             SettingsSectionTitle(title = stringResource(R.string.settings_section_reading), icon = Icons.Default.TextFormat)
+
+            SettingsValueItem(
+                label = stringResource(R.string.settings_font_family),
+                value = stringResource(userPreferences.fontFamily.labelRes),
+                onClick = { showFontDialog = true }
+            )
             
             SettingsSliderItem(
                 label = stringResource(R.string.settings_font_size),
@@ -104,6 +140,19 @@ fun SettingsContent(
                 checked = userPreferences.useDynamicColor,
                 onCheckedChange = onDynamicColorToggle
             )
+
+            // 反馈与建议
+            Spacer(modifier = Modifier.height(24.dp))
+            SettingsSectionTitle(
+                title = stringResource(R.string.settings_section_feedback),
+                icon = Icons.Default.Feedback
+            )
+
+            SettingsClickItem(
+                title = stringResource(R.string.settings_feedback_issue),
+                summary = stringResource(R.string.settings_feedback_issue_summary),
+                onClick = onSubmitIssue
+            )
             
             // 更多信息
             Spacer(modifier = Modifier.height(48.dp))
@@ -114,6 +163,14 @@ fun SettingsContent(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
             )
         }
+    }
+
+    if (showFontDialog) {
+        FontFamilyDialog(
+            selectedFont = userPreferences.fontFamily,
+            onSelect = onFontFamilyChange,
+            onDismiss = { showFontDialog = false }
+        )
     }
 }
 
@@ -136,6 +193,37 @@ private fun SettingsSectionTitle(title: String, icon: ImageVector) {
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
+        )
+    }
+}
+
+@Composable
+private fun SettingsClickItem(
+    title: String,
+    summary: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -173,6 +261,37 @@ private fun SettingsSwitchItem(
     ) {
         Text(text = label, style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun SettingsValueItem(
+    label: String,
+    value: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Icon(
+                imageVector = Icons.Default.ArrowDropDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+        }
     }
 }
 
@@ -228,6 +347,40 @@ private fun <T> SettingsSelectionItem(
     }
 }
 
+private fun openGitHubIssue(context: Context, title: String, content: String) {
+    val issueUri = FeedbackLinkBuilder.buildIssueUri(title, content)
+    if (FeedbackLinkBuilder.isUrlTooLong(issueUri)) {
+        val fallbackUri = FeedbackLinkBuilder.buildIssueUri(title)
+        if (launchBrowser(context, fallbackUri)) {
+            copyToClipboard(context, content)
+            Toast.makeText(context, R.string.feedback_long_content_copied, Toast.LENGTH_LONG).show()
+        } else {
+            copyToClipboard(context, fallbackUri.toString())
+            Toast.makeText(context, R.string.feedback_no_browser, Toast.LENGTH_LONG).show()
+        }
+        return
+    }
+
+    if (!launchBrowser(context, issueUri)) {
+        copyToClipboard(context, issueUri.toString())
+        Toast.makeText(context, R.string.feedback_no_browser, Toast.LENGTH_LONG).show()
+    }
+}
+
+private fun launchBrowser(context: Context, uri: Uri): Boolean = try {
+    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+    true
+} catch (e: ActivityNotFoundException) {
+    false
+}
+
+private fun copyToClipboard(context: Context, text: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    clipboard?.setPrimaryClip(
+        ClipData.newPlainText(context.getString(R.string.feedback_clipboard_label), text)
+    )
+}
+
 @Preview(showBackground = true)
 @Composable
 fun SettingsContentPreview() {
@@ -238,7 +391,8 @@ fun SettingsContentPreview() {
             onLineHeightChange = {},
             onDynamicColorToggle = {},
             onFontFamilyChange = {},
-            onChineseVariantChange = {}
+            onChineseVariantChange = {},
+            onSubmitIssue = {}
         )
     }
 }
