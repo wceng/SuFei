@@ -9,9 +9,10 @@ import androidx.compose.ui.unit.sp
 /**
  * 素扉 (SuFei) 全局字体配置
  * 默认使用内置的 NotoSerifSC (思源宋体)，可通过主题参数切换为其他字体。
+ * 完整配置 Material 3 的 15 个字阶，确保全局所有 UI 组件（如底部导航栏、卡片、标签广场、对话框等）统一应用所选字体。
  */
 fun suFeiTypography(fontFamily: FontFamily = NotoSerifSC): Typography = Typography(
-    // 用于启动页 Logo
+    // Display 级别（大标题/启动屏）
     displayLarge = TextStyle(
         fontFamily = fontFamily,
         fontWeight = FontWeight.Light,
@@ -19,7 +20,13 @@ fun suFeiTypography(fontFamily: FontFamily = NotoSerifSC): Typography = Typograp
         lineHeight = 64.sp,
         letterSpacing = (-0.25).sp
     ),
-    // 用于详情页诗词正文
+    displayMedium = TextStyle(
+        fontFamily = fontFamily,
+        fontWeight = FontWeight.Light,
+        fontSize = 45.sp,
+        lineHeight = 52.sp,
+        letterSpacing = 0.sp
+    ),
     displaySmall = TextStyle(
         fontFamily = fontFamily,
         fontWeight = FontWeight.Normal,
@@ -27,7 +34,15 @@ fun suFeiTypography(fontFamily: FontFamily = NotoSerifSC): Typography = Typograp
         lineHeight = 36.sp,
         letterSpacing = 0.sp
     ),
-    // 用于诗词标题
+
+    // Headline 级别（诗词标题/次级标题）
+    headlineLarge = TextStyle(
+        fontFamily = fontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 32.sp,
+        lineHeight = 40.sp,
+        letterSpacing = 0.sp
+    ),
     headlineMedium = TextStyle(
         fontFamily = fontFamily,
         fontWeight = FontWeight.Bold,
@@ -35,7 +50,6 @@ fun suFeiTypography(fontFamily: FontFamily = NotoSerifSC): Typography = Typograp
         lineHeight = 26.sp,
         letterSpacing = 0.sp
     ),
-    // 用于次级标题或占位屏大文字
     headlineSmall = TextStyle(
         fontFamily = fontFamily,
         fontWeight = FontWeight.Medium,
@@ -43,7 +57,15 @@ fun suFeiTypography(fontFamily: FontFamily = NotoSerifSC): Typography = Typograp
         lineHeight = 28.sp,
         letterSpacing = 0.sp
     ),
-    // 用于小标题（如：注释、赏析）
+
+    // Title 级别（卡片标题/栏目标题/对话框标题）
+    titleLarge = TextStyle(
+        fontFamily = fontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        letterSpacing = 0.sp
+    ),
     titleMedium = TextStyle(
         fontFamily = fontFamily,
         fontWeight = FontWeight.Bold,
@@ -51,7 +73,15 @@ fun suFeiTypography(fontFamily: FontFamily = NotoSerifSC): Typography = Typograp
         lineHeight = 24.sp,
         letterSpacing = 0.1.sp
     ),
-    // 用于标准正文、作者信息
+    titleSmall = TextStyle(
+        fontFamily = fontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.1.sp
+    ),
+
+    // Body 级别（标准正文/作者信息/列表正文）
     bodyLarge = TextStyle(
         fontFamily = fontFamily,
         fontWeight = FontWeight.Normal,
@@ -65,6 +95,29 @@ fun suFeiTypography(fontFamily: FontFamily = NotoSerifSC): Typography = Typograp
         fontSize = 13.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.25.sp
+    ),
+    bodySmall = TextStyle(
+        fontFamily = fontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.4.sp
+    ),
+
+    // Label 级别（底部导航栏/按钮/标签/Chip/角标）
+    labelLarge = TextStyle(
+        fontFamily = fontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.1.sp
+    ),
+    labelMedium = TextStyle(
+        fontFamily = fontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.5.sp
     ),
     labelSmall = TextStyle(
         fontFamily = fontFamily,

@@ -161,11 +161,11 @@ class PoemRepositoryImpl @Inject constructor(
             PoemEntity(
                 id = poemId,
                 sourceUrl = "user",
-                title = draft.title.trim().ifBlank { "无题" },
-                author = draft.author.trim().ifBlank { "佚名" },
-                dynasty = draft.dynasty.trim().ifBlank { "当代" },
-                content = draft.content,
-                tags = draft.tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                title = ChineseConverter.toSimplified(draft.title.trim()).ifBlank { "无题" },
+                author = ChineseConverter.toSimplified(draft.author.trim()).ifBlank { "佚名" },
+                dynasty = ChineseConverter.toSimplified(draft.dynasty.trim()).ifBlank { "当代" },
+                content = ChineseConverter.toSimplified(draft.content),
+                tags = draft.tags.map { ChineseConverter.toSimplified(it.trim()) }.filter { it.isNotEmpty() }.distinct(),
                 tune = draft.tuneName?.trim()?.takeIf { it.isNotEmpty() }
                     ?.let { ChineseConverter.toSimplified(it) }
             )
@@ -177,11 +177,11 @@ class PoemRepositoryImpl @Inject constructor(
         val existing = poemDao.getPoemById(id) ?: return
         poemDao.insertPoem(
             existing.copy(
-                title = draft.title.trim().ifBlank { "无题" },
-                author = draft.author.trim().ifBlank { "佚名" },
-                dynasty = draft.dynasty.trim().ifBlank { "当代" },
-                content = draft.content,
-                tags = draft.tags.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                title = ChineseConverter.toSimplified(draft.title.trim()).ifBlank { "无题" },
+                author = ChineseConverter.toSimplified(draft.author.trim()).ifBlank { "佚名" },
+                dynasty = ChineseConverter.toSimplified(draft.dynasty.trim()).ifBlank { "当代" },
+                content = ChineseConverter.toSimplified(draft.content),
+                tags = draft.tags.map { ChineseConverter.toSimplified(it.trim()) }.filter { it.isNotEmpty() }.distinct(),
                 tune = draft.tuneName?.trim()?.takeIf { it.isNotEmpty() }
                     ?.let { ChineseConverter.toSimplified(it) }
             )

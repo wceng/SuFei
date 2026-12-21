@@ -78,8 +78,20 @@ fun SettingsScreen(
     val fontImportFailedMsg = stringResource(R.string.font_import_failed)
     val fontDeleteFallbackMsg = stringResource(R.string.font_delete_fallback_toast)
 
+    val fontMimeTypes = remember {
+        arrayOf(
+            "font/*",
+            "font/ttf",
+            "font/otf",
+            "font/sfnt",
+            "application/x-font-ttf",
+            "application/x-font-otf",
+            "application/x-font-opentype"
+        )
+    }
+
     val fontPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             viewModel.importFont(uri) { result ->
@@ -99,7 +111,7 @@ fun SettingsScreen(
         onLineHeightChange = viewModel::setLineHeightMultiplier,
         onDynamicColorToggle = viewModel::setUseDynamicColor,
         onSelectFontId = viewModel::setFontFamilyId,
-        onImportFontClick = { fontPickerLauncher.launch("*/*") },
+        onImportFontClick = { fontPickerLauncher.launch(fontMimeTypes) },
         onDeleteCustomFont = { custom ->
             viewModel.deleteFont(custom.fileName) { wasCurrentActive ->
                 if (wasCurrentActive) {

@@ -27,7 +27,7 @@
     <string name="font_preview_sample">山高月小，水落石出</string>
     <string name="font_section_builtin">內置字體</string>
     <string name="font_section_custom">已匯入字體</string>
-    <string name="font_import_action">＋ 匯入字體檔案…</string>
+    <string name="font_import_action">匯入字體檔案…</string>
     <string name="font_import_success">字體已匯入</string>
     <string name="font_import_failed">無法識別該字體檔案，請選擇有效的 TTF 或 OTF 字體</string>
     <string name="font_delete_title">刪除字體</string>
