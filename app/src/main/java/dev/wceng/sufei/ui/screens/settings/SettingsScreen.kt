@@ -6,7 +6,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -37,6 +36,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +45,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,12 +66,16 @@ import dev.wceng.sufei.data.model.UserPreferences
 import dev.wceng.sufei.ui.theme.SuFeiTheme
 import dev.wceng.sufei.ui.theme.labelRes
 import dev.wceng.sufei.util.FeedbackLinkBuilder
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
     val userPreferences by viewModel.userPreferences.collectAsState()
     val customFonts by viewModel.customFonts.collectAsState()
     var showIssueDialog by rememberSaveable { mutableStateOf(false) }
@@ -77,6 +83,14 @@ fun SettingsScreen(
     val fontImportSuccessMsg = stringResource(R.string.font_import_success)
     val fontImportFailedMsg = stringResource(R.string.font_import_failed)
     val fontDeleteFallbackMsg = stringResource(R.string.font_delete_fallback_toast)
+    val feedbackLongContentCopiedMsg = stringResource(R.string.feedback_long_content_copied)
+    val feedbackNoBrowserMsg = stringResource(R.string.feedback_no_browser)
+
+    val showMessage: (String) -> Unit = { msg ->
+        scope.launch {
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
 
     val fontMimeTypes = remember {
         arrayOf(
@@ -96,9 +110,9 @@ fun SettingsScreen(
         if (uri != null) {
             viewModel.importFont(uri) { result ->
                 if (result.isSuccess) {
-                    Toast.makeText(context, fontImportSuccessMsg, Toast.LENGTH_SHORT).show()
+                    showMessage(fontImportSuccessMsg)
                 } else {
-                    Toast.makeText(context, fontImportFailedMsg, Toast.LENGTH_SHORT).show()
+                    showMessage(fontImportFailedMsg)
                 }
             }
         }
@@ -107,6 +121,7 @@ fun SettingsScreen(
     SettingsContent(
         userPreferences = userPreferences,
         customFonts = customFonts,
+        snackbarHostState = snackbarHostState,
         onFontSizeChange = viewModel::setFontSizeMultiplier,
         onLineHeightChange = viewModel::setLineHeightMultiplier,
         onDynamicColorToggle = viewModel::setUseDynamicColor,
@@ -115,7 +130,7 @@ fun SettingsScreen(
         onDeleteCustomFont = { custom ->
             viewModel.deleteFont(custom.fileName) { wasCurrentActive ->
                 if (wasCurrentActive) {
-                    Toast.makeText(context, fontDeleteFallbackMsg, Toast.LENGTH_SHORT).show()
+                    showMessage(fontDeleteFallbackMsg)
                 }
             }
         },
@@ -128,7 +143,14 @@ fun SettingsScreen(
             onDismiss = { showIssueDialog = false },
             onSubmit = { title, content ->
                 showIssueDialog = false
-                openGitHubIssue(context, title, content)
+                openGitHubIssue(
+                    context = context,
+                    title = title,
+                    content = content,
+                    onShowSnackbar = showMessage,
+                    longContentCopiedMsg = feedbackLongContentCopiedMsg,
+                    noBrowserMsg = feedbackNoBrowserMsg
+                )
             }
         )
     }
@@ -139,6 +161,7 @@ fun SettingsScreen(
 fun SettingsContent(
     userPreferences: UserPreferences,
     customFonts: List<CustomFont>,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onFontSizeChange: (Float) -> Unit,
     onLineHeightChange: (Float) -> Unit,
     onDynamicColorToggle: (Boolean) -> Unit,
@@ -170,6 +193,7 @@ fun SettingsContent(
                 }
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
@@ -432,23 +456,30 @@ private fun <T> SettingsSelectionItem(
     }
 }
 
-private fun openGitHubIssue(context: Context, title: String, content: String) {
+private fun openGitHubIssue(
+    context: Context,
+    title: String,
+    content: String,
+    onShowSnackbar: (String) -> Unit,
+    longContentCopiedMsg: String,
+    noBrowserMsg: String
+) {
     val issueUri = FeedbackLinkBuilder.buildIssueUri(title, content)
     if (FeedbackLinkBuilder.isUrlTooLong(issueUri)) {
         val fallbackUri = FeedbackLinkBuilder.buildIssueUri(title)
         if (launchBrowser(context, fallbackUri)) {
             copyToClipboard(context, content)
-            Toast.makeText(context, R.string.feedback_long_content_copied, Toast.LENGTH_LONG).show()
+            onShowSnackbar(longContentCopiedMsg)
         } else {
             copyToClipboard(context, fallbackUri.toString())
-            Toast.makeText(context, R.string.feedback_no_browser, Toast.LENGTH_LONG).show()
+            onShowSnackbar(noBrowserMsg)
         }
         return
     }
 
     if (!launchBrowser(context, issueUri)) {
         copyToClipboard(context, issueUri.toString())
-        Toast.makeText(context, R.string.feedback_no_browser, Toast.LENGTH_LONG).show()
+        onShowSnackbar(noBrowserMsg)
     }
 }
 
