@@ -11,10 +11,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,11 +20,13 @@ import dev.wceng.sufei.ui.theme.SuFeiTheme
 
 @Composable
 fun IssueFeedbackDialog(
+    title: String,
+    content: String,
+    onTitleChange: (String) -> Unit,
+    onContentChange: (String) -> Unit,
     onDismiss: () -> Unit,
     onSubmit: (title: String, content: String) -> Unit
 ) {
-    var title by rememberSaveable { mutableStateOf("") }
-    var content by rememberSaveable { mutableStateOf("") }
     val canSubmit = title.isNotBlank() && content.isNotBlank()
 
     AlertDialog(
@@ -43,7 +41,7 @@ fun IssueFeedbackDialog(
             ) {
                 OutlinedTextField(
                     value = title,
-                    onValueChange = { title = it },
+                    onValueChange = onTitleChange,
                     label = { Text(stringResource(R.string.feedback_title_label)) },
                     placeholder = { Text(stringResource(R.string.feedback_title_placeholder)) },
                     singleLine = true,
@@ -51,7 +49,7 @@ fun IssueFeedbackDialog(
                 )
                 OutlinedTextField(
                     value = content,
-                    onValueChange = { content = it },
+                    onValueChange = onContentChange,
                     label = { Text(stringResource(R.string.feedback_content_label)) },
                     placeholder = { Text(stringResource(R.string.feedback_content_placeholder)) },
                     minLines = 5,
@@ -80,6 +78,13 @@ fun IssueFeedbackDialog(
 @Composable
 private fun IssueFeedbackDialogPreview() {
     SuFeiTheme {
-        IssueFeedbackDialog(onDismiss = {}, onSubmit = { _, _ -> })
+        IssueFeedbackDialog(
+            title = "示例问题",
+            content = "示例描述",
+            onTitleChange = {},
+            onContentChange = {},
+            onDismiss = {},
+            onSubmit = { _, _ -> }
+        )
     }
 }

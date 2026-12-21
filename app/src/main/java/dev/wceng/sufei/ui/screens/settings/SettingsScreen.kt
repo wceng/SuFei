@@ -79,6 +79,8 @@ fun SettingsScreen(
     val userPreferences by viewModel.userPreferences.collectAsState()
     val customFonts by viewModel.customFonts.collectAsState()
     var showIssueDialog by rememberSaveable { mutableStateOf(false) }
+    var draftIssueTitle by rememberSaveable { mutableStateOf("") }
+    var draftIssueContent by rememberSaveable { mutableStateOf("") }
 
     val fontImportSuccessMsg = stringResource(R.string.font_import_success)
     val fontImportFailedMsg = stringResource(R.string.font_import_failed)
@@ -140,6 +142,10 @@ fun SettingsScreen(
 
     if (showIssueDialog) {
         IssueFeedbackDialog(
+            title = draftIssueTitle,
+            content = draftIssueContent,
+            onTitleChange = { draftIssueTitle = it },
+            onContentChange = { draftIssueContent = it },
             onDismiss = { showIssueDialog = false },
             onSubmit = { title, content ->
                 showIssueDialog = false
@@ -151,6 +157,8 @@ fun SettingsScreen(
                     longContentCopiedMsg = feedbackLongContentCopiedMsg,
                     noBrowserMsg = feedbackNoBrowserMsg
                 )
+                draftIssueTitle = ""
+                draftIssueContent = ""
             }
         )
     }
