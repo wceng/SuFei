@@ -344,10 +344,10 @@ fun PoemReader(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(modifier = Modifier.height(32.dp))
             
-            InterpretationSection(title = stringResource(R.string.interpretation_notes), content = poem.notes, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier)
-            InterpretationSection(title = stringResource(R.string.interpretation_translation), content = poem.translation, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier)
-            InterpretationSection(title = stringResource(R.string.interpretation_analysis), content = poem.intro, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier)
-            InterpretationSection(title = stringResource(R.string.interpretation_background), content = poem.background, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier)
+            InterpretationSection(title = stringResource(R.string.interpretation_notes), content = poem.notes, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier, isSelectionEnabled = isSelectionEnabled)
+            InterpretationSection(title = stringResource(R.string.interpretation_translation), content = poem.translation, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier, isSelectionEnabled = isSelectionEnabled)
+            InterpretationSection(title = stringResource(R.string.interpretation_analysis), content = poem.intro, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier, isSelectionEnabled = isSelectionEnabled)
+            InterpretationSection(title = stringResource(R.string.interpretation_background), content = poem.background, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier, isSelectionEnabled = isSelectionEnabled)
         }
 
         Spacer(modifier = Modifier.height(64.dp))
@@ -390,7 +390,13 @@ private fun PoemBody(content: String, userPreferences: UserPreferences, currentS
 }
 
 @Composable
-fun InterpretationSection(title: String, content: String?, fontSizeMultiplier: Float, lineHeightMultiplier: Float) {
+fun InterpretationSection(
+    title: String,
+    content: String?,
+    fontSizeMultiplier: Float,
+    lineHeightMultiplier: Float,
+    isSelectionEnabled: Boolean = true
+) {
     if (content.isNullOrBlank()) return
     Column(
         modifier = Modifier
@@ -406,13 +412,23 @@ fun InterpretationSection(title: String, content: String?, fontSizeMultiplier: F
             )
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = content,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                lineHeight = (24 * fontSizeMultiplier * lineHeightMultiplier).sp,
-                fontSize = (14 * fontSizeMultiplier).sp
+        val contentText: @Composable () -> Unit = {
+            Text(
+                text = content,
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    lineHeight = (24 * fontSizeMultiplier * lineHeightMultiplier).sp,
+                    fontSize = (14 * fontSizeMultiplier).sp
+                )
             )
-        )
+        }
+        // 仅正文内容可选中复制，标题不可选
+        if (isSelectionEnabled) {
+            SelectionContainer {
+                contentText()
+            }
+        } else {
+            contentText()
+        }
     }
 }
 

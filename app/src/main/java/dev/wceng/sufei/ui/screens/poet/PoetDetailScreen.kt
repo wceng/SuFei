@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -20,6 +21,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.wceng.sufei.R
 import dev.wceng.sufei.data.model.Poet
 import dev.wceng.sufei.data.model.PoetDescription
@@ -108,6 +111,9 @@ private fun PoetDetailScrollableContent(
     onAllWorksClick: (String) -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(PoetDetailTab.INTRODUCTION) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsState()
+    val isSelectionEnabled = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
 
     Column(
         modifier = Modifier
@@ -134,14 +140,21 @@ private fun PoetDetailScrollableContent(
 
         if (!poet.lifetime.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = poet.lifetime,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    lineHeight = 22.sp,
-                    textAlign = TextAlign.Center
-                ),
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
+            val lifetimeText: @Composable () -> Unit = {
+                Text(
+                    text = poet.lifetime,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        lineHeight = 22.sp,
+                        textAlign = TextAlign.Center
+                    ),
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+            if (isSelectionEnabled) {
+                SelectionContainer { lifetimeText() }
+            } else {
+                lifetimeText()
+            }
         }
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -184,12 +197,20 @@ private fun PoetDetailScrollableContent(
                             )
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = desc.content,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                lineHeight = 28.sp
+                        // 仅简介正文可选中复制，类型标题不可选
+                        val descriptionText: @Composable () -> Unit = {
+                            Text(
+                                text = desc.content,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    lineHeight = 28.sp
+                                )
                             )
-                        )
+                        }
+                        if (isSelectionEnabled) {
+                            SelectionContainer { descriptionText() }
+                        } else {
+                            descriptionText()
+                        }
                     }
                 } else {
                     Box(
