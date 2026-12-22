@@ -116,4 +116,24 @@ interface PoemRepository {
      * 解析 widget 实例对应的诗词 ID（Widget provideGlance 时调用）
      */
     suspend fun resolveWidgetPoemId(appWidgetId: Int): String?
+
+    /**
+     * 获取足迹/阅读历史诗词列表 (按阅读时间降序)
+     */
+    fun getReadingHistoryUserPoems(limit: Int = 200): Flow<List<UserPoem>>
+
+    /**
+     * 记录/更新诗词查阅足迹
+     */
+    suspend fun recordPoemVisit(poemId: String)
+
+    /**
+     * 删除单条足迹记录
+     */
+    suspend fun deleteReadingHistory(poemId: String)
+
+    /**
+     * 清空全部足迹记录
+     */
+    suspend fun clearAllReadingHistory()
 }

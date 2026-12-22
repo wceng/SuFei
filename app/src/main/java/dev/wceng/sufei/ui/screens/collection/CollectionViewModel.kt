@@ -7,6 +7,7 @@ import dev.wceng.sufei.data.repository.PoemRepository
 import dev.wceng.sufei.data.repository.UserPreferencesRepository
 import dev.wceng.sufei.domain.model.GroupedUserPoem
 import dev.wceng.sufei.domain.usecase.GetGroupedFavoritesUseCase
+import dev.wceng.sufei.domain.usecase.GetGroupedReadingHistoryUseCase
 import dev.wceng.sufei.domain.usecase.GetUserCreatedPoemsUseCase
 import dev.wceng.sufei.util.ChineseConverter
 import kotlinx.coroutines.CancellationException
@@ -14,13 +15,14 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** 枕边页展示类别：收藏 / 创作（互斥） */
-enum class CollectionCategory { FAVORITES, CREATED }
+/** 枕边页展示类别：收藏 / 创作 / 足迹（互斥） */
+enum class CollectionCategory { FAVORITES, CREATED, HISTORY }
 
 @HiltViewModel
 class CollectionViewModel @Inject constructor(
     getGroupedFavoritesUseCase: GetGroupedFavoritesUseCase,
     getUserCreatedPoemsUseCase: GetUserCreatedPoemsUseCase,
+    getGroupedReadingHistoryUseCase: GetGroupedReadingHistoryUseCase,
     private val poemRepository: PoemRepository,
     private val userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
@@ -75,15 +77,29 @@ class CollectionViewModel @Inject constructor(
         initialValue = emptyList()
     )
 
-    // 当前类别展示的列表（收藏 / 创作互斥）
+    // 浏览足迹列表（按日期分组 + 搜索过滤）
+    val historyPoems: StateFlow<List<GroupedUserPoem>> = combine(
+        getGroupedReadingHistoryUseCase(),
+        _searchQuery
+    ) { groups, query ->
+        filterGroups(groups, query)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    // 当前类别展示的列表（收藏 / 创作 / 足迹互斥）
     val displayedGroups: StateFlow<List<GroupedUserPoem>> = combine(
         favoritePoems,
         createdPoems,
+        historyPoems,
         _selectedCategory
-    ) { favorites, created, category ->
+    ) { favorites, created, history, category ->
         when (category) {
             CollectionCategory.FAVORITES -> favorites
             CollectionCategory.CREATED -> created
+            CollectionCategory.HISTORY -> history
         }
     }.stateIn(
         scope = viewModelScope,
@@ -115,6 +131,32 @@ class CollectionViewModel @Inject constructor(
                 throw e
             } catch (_: Exception) {
                 // 删除失败时保持列表现状
+            }
+        }
+    }
+
+    /** 删除单条浏览足迹 */
+    fun deleteHistoryPoem(poemId: String) {
+        viewModelScope.launch {
+            try {
+                poemRepository.deleteReadingHistory(poemId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // 删除失败时保持列表现状
+            }
+        }
+    }
+
+    /** 清空全部浏览足迹 */
+    fun clearAllHistory() {
+        viewModelScope.launch {
+            try {
+                poemRepository.clearAllReadingHistory()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // 清空失败时保持列表现状
             }
         }
     }

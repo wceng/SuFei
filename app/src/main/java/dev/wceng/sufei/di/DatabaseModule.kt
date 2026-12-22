@@ -11,6 +11,7 @@ import dev.wceng.sufei.data.local.room.AppDatabase
 import dev.wceng.sufei.data.local.room.PoemDao
 import dev.wceng.sufei.data.local.room.PoemDraftDao
 import dev.wceng.sufei.data.local.room.PoetDao
+import dev.wceng.sufei.data.local.room.ReadingHistoryDao
 import dev.wceng.sufei.data.local.room.TagDao
 import dev.wceng.sufei.data.local.room.TuneDao
 import javax.inject.Singleton
@@ -64,5 +65,10 @@ object DatabaseModule {
     @Provides
     fun provideTuneDao(database: AppDatabase): TuneDao {
         return database.tuneDao()
+    }
+
+    @Provides
+    fun provideReadingHistoryDao(database: AppDatabase): ReadingHistoryDao {
+        return database.readingHistoryDao()
     }
 }

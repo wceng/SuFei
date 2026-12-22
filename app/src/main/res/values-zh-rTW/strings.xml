@@ -108,6 +108,12 @@
     <string name="collection_delete_poem_title">刪除詩詞</string>
     <string name="collection_delete_poem_message">確定要刪除《%1$s》嗎？刪除後無法恢復。</string>
     <string name="collection_tab_user_created">創作</string>
+    <string name="collection_tab_history">足跡</string>
+    <string name="collection_clear_history">清空歷史</string>
+    <string name="collection_clear_history_title">清空全部足跡</string>
+    <string name="collection_clear_history_message">確定要清空全部瀏覽足跡嗎？清空後無法恢復。</string>
+    <string name="empty_history_title">暫無足跡</string>
+    <string name="empty_history_subtitle">行經之處，自留墨痕</string>
     <string name="action_share">分享</string>
     <string name="action_remove_favorite">取消收藏</string>
     <string name="share_poem_title">分享詩詞</string>

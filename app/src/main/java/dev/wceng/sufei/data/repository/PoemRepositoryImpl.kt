@@ -3,9 +3,11 @@ package dev.wceng.sufei.data.repository
 import dev.wceng.sufei.data.local.datastore.UserPreferencesDataSource
 import dev.wceng.sufei.data.local.room.PoemDao
 import dev.wceng.sufei.data.local.room.PoetDao
+import dev.wceng.sufei.data.local.room.ReadingHistoryDao
 import dev.wceng.sufei.data.local.room.TagDao
 import dev.wceng.sufei.data.local.room.TuneDao
 import dev.wceng.sufei.data.local.room.entity.PoemEntity
+import dev.wceng.sufei.data.local.room.entity.ReadingHistoryEntity
 import dev.wceng.sufei.data.local.room.entity.toPoem
 import dev.wceng.sufei.data.local.room.entity.toPoet
 import dev.wceng.sufei.data.local.room.entity.toTag
@@ -39,6 +41,7 @@ class PoemRepositoryImpl @Inject constructor(
     private val tagDao: TagDao,
     private val poetDao: PoetDao,
     private val tuneDao: TuneDao,
+    private val readingHistoryDao: ReadingHistoryDao,
     private val userPreferencesDataSource: UserPreferencesDataSource
 ) : PoemRepository {
 
@@ -190,6 +193,8 @@ class PoemRepositoryImpl @Inject constructor(
 
     override suspend fun deleteUserPoem(id: String) {
         poemDao.deletePoemById(id)
+        // 同步清理该诗词的浏览足迹，避免残留失效记录
+        readingHistoryDao.deleteByPoemId(id)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -267,5 +272,45 @@ class PoemRepositoryImpl @Inject constructor(
                 UserPoem(entity, prefs)
             }
         }.flowOn(Dispatchers.IO)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun getReadingHistoryUserPoems(limit: Int): Flow<List<UserPoem>> {
+        return readingHistoryDao.getReadingHistory(limit)
+            .flatMapLatest { historyEntities ->
+                if (historyEntities.isEmpty()) {
+                    flowOf(emptyList())
+                } else {
+                    val historyMap = historyEntities.associate { it.poemId to it.visitedTimestamp }
+                    combine(
+                        poemDao.getPoemsByIds(historyMap.keys),
+                        userPreferencesDataSource.userPreferencesFlow
+                    ) { entities, prefs ->
+                        entities.map { entity ->
+                            val userPoem = UserPoem(entity, prefs)
+                            userPoem.copy(favoritedTimestamp = historyMap[entity.id])
+                        }.sortedByDescending { it.favoritedTimestamp ?: 0L }
+                    }
+                }
+            }
+            .flowOn(Dispatchers.IO)
+    }
+
+    override suspend fun recordPoemVisit(poemId: String) {
+        val timestamp = System.currentTimeMillis()
+        readingHistoryDao.insertOrUpdateHistory(
+            ReadingHistoryEntity(
+                poemId = poemId,
+                visitedTimestamp = timestamp
+            )
+        )
+    }
+
+    override suspend fun deleteReadingHistory(poemId: String) {
+        readingHistoryDao.deleteByPoemId(poemId)
+    }
+
+    override suspend fun clearAllReadingHistory() {
+        readingHistoryDao.clearAll()
     }
 }

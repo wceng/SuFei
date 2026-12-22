@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
@@ -102,6 +103,8 @@ fun CollectionScreen(
         onWritePoemClick = onWritePoemClick,
         onEditPoem = onEditPoemClick,
         onDeletePoem = viewModel::deleteCreatedPoem,
+        onDeleteHistory = viewModel::deleteHistoryPoem,
+        onClearHistory = viewModel::clearAllHistory,
         onToggleFavorite = { id, isFav ->
             viewModel.toggleFavorite(id, isFav)
             if (!isFav) {
@@ -133,13 +136,17 @@ fun CollectionContent(
     onToggleFavorite: (String, Boolean) -> Unit,
     onWritePoemClick: () -> Unit,
     onEditPoem: (String) -> Unit,
-    onDeletePoem: (String) -> Unit
+    onDeletePoem: (String) -> Unit,
+    onDeleteHistory: (String) -> Unit,
+    onClearHistory: () -> Unit
 ) {
     var isSearchVisible by rememberSaveable { mutableStateOf(false) }
     // 同一时间仅允许一行处于滑动展开状态
     var openedItemId by rememberSaveable { mutableStateOf<String?>(null) }
     // 待确认删除的创作诗词
     var poemPendingDelete by remember { mutableStateOf<UserPoem?>(null) }
+    // 确认清空全部足迹
+    var showClearHistoryDialog by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
@@ -189,6 +196,14 @@ fun CollectionContent(
                     Text(stringResource(R.string.tab_collection), fontWeight = FontWeight.Bold) 
                 },
                 actions = {
+                    if (selectedCategory == CollectionCategory.HISTORY) {
+                        IconButton(onClick = { showClearHistoryDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteSweep,
+                                contentDescription = stringResource(R.string.collection_clear_history)
+                            )
+                        }
+                    }
                     IconButton(onClick = { 
                         isSearchVisible = !isSearchVisible
                         if (!isSearchVisible) {
@@ -237,13 +252,19 @@ fun CollectionContent(
                 if (displayedGroups.isEmpty()) {
                     val isEmptyCollection = searchQuery.isEmpty()
                     EmptyCollectionState(
-                        title = if (isEmptyCollection)
-                            stringResource(R.string.empty_collection_title)
-                        else
+                        title = if (isEmptyCollection) {
+                            if (selectedCategory == CollectionCategory.HISTORY)
+                                stringResource(R.string.empty_history_title)
+                            else
+                                stringResource(R.string.empty_collection_title)
+                        } else
                             stringResource(R.string.collection_search_no_results),
-                        subtitle = if (isEmptyCollection)
-                            stringResource(R.string.empty_collection_subtitle)
-                        else
+                        subtitle = if (isEmptyCollection) {
+                            if (selectedCategory == CollectionCategory.HISTORY)
+                                stringResource(R.string.empty_history_subtitle)
+                            else
+                                stringResource(R.string.empty_collection_subtitle)
+                        } else
                             "",
                         modifier = Modifier.weight(1f)
                     )
@@ -262,8 +283,8 @@ fun CollectionContent(
                                 )
                             }
                             items(group.poems, key = { it.poem.id }) { userPoem ->
-                                val shareActions = if (selectedCategory == CollectionCategory.FAVORITES) {
-                                    listOf(
+                                val swipeActions = when (selectedCategory) {
+                                    CollectionCategory.FAVORITES -> listOf(
                                         SwipeAction(
                                             label = stringResource(R.string.action_remove_favorite),
                                             icon = Icons.Default.FavoriteBorder,
@@ -272,8 +293,7 @@ fun CollectionContent(
                                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                     )
-                                } else {
-                                    listOf(
+                                    CollectionCategory.CREATED -> listOf(
                                         SwipeAction(
                                             label = stringResource(R.string.action_edit),
                                             icon = Icons.Default.Edit,
@@ -289,9 +309,18 @@ fun CollectionContent(
                                             contentColor = MaterialTheme.colorScheme.onErrorContainer
                                         )
                                     )
+                                    CollectionCategory.HISTORY -> listOf(
+                                        SwipeAction(
+                                            label = stringResource(R.string.action_delete),
+                                            icon = Icons.Default.Delete,
+                                            onClick = { onDeleteHistory(userPoem.poem.id) },
+                                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                        )
+                                    )
                                 }
                                 SwipeActionsRow(
-                                    actions = shareActions,
+                                    actions = swipeActions,
                                     modifier = Modifier.animateItem(),
                                     isOpen = openedItemId == userPoem.poem.id,
                                     onOpenChanged = { open ->
@@ -345,6 +374,47 @@ fun CollectionContent(
                 )
             }
         }
+    }
+
+    if (showClearHistoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryDialog = false },
+            title = {
+                Text(
+                    text = stringResource(R.string.collection_clear_history_title),
+                    fontFamily = LocalAppFontFamily.current,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.collection_clear_history_message),
+                    fontFamily = LocalAppFontFamily.current
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onClearHistory()
+                        showClearHistoryDialog = false
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_clear),
+                        color = MaterialTheme.colorScheme.error,
+                        fontFamily = LocalAppFontFamily.current
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearHistoryDialog = false }) {
+                    Text(
+                        text = stringResource(R.string.action_cancel),
+                        fontFamily = LocalAppFontFamily.current
+                    )
+                }
+            }
+        )
     }
 
     poemPendingDelete?.let { pending ->
@@ -455,7 +525,7 @@ fun FavoritePoemItem(
 }
 
 /**
- * 底部居中悬浮的类别切换栏：收藏 / 创作
+ * 底部居中悬浮的类别切换栏：收藏 / 创作 / 足迹
  */
 @Composable
 fun CollectionFloatingBar(
@@ -484,6 +554,11 @@ fun CollectionFloatingBar(
                 label = stringResource(R.string.collection_tab_user_created),
                 selected = selectedCategory == CollectionCategory.CREATED,
                 onClick = { onCategorySelected(CollectionCategory.CREATED) }
+            )
+            CategoryTabButton(
+                label = stringResource(R.string.collection_tab_history),
+                selected = selectedCategory == CollectionCategory.HISTORY,
+                onClick = { onCategorySelected(CollectionCategory.HISTORY) }
             )
         }
     }
@@ -577,7 +652,9 @@ fun CollectionContentPreview() {
             onToggleFavorite = { _, _ -> },
             onWritePoemClick = {},
             onEditPoem = {},
-            onDeletePoem = {}
+            onDeletePoem = {},
+            onDeleteHistory = {},
+            onClearHistory = {}
         )
     }
 }

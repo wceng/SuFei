@@ -30,6 +30,12 @@ class DetailViewModel @AssistedInject constructor(
     val isTtsPlaying = ttsManager.isPlaying
     val currentSentenceIndex = ttsManager.currentSentenceIndex
 
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            poemRepository.recordPoemVisit(detail.id)
+        }
+    }
+
     /**
      * 发射诗人 ID 的渠道
      */

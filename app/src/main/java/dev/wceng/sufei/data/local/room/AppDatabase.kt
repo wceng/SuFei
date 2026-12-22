@@ -9,6 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.wceng.sufei.data.local.room.entity.PoemDraftEntity
 import dev.wceng.sufei.data.local.room.entity.PoemEntity
 import dev.wceng.sufei.data.local.room.entity.PoetEntity
+import dev.wceng.sufei.data.local.room.entity.ReadingHistoryEntity
 import dev.wceng.sufei.data.local.room.entity.TagEntity
 import dev.wceng.sufei.data.local.room.entity.TuneEntity
 import dev.wceng.sufei.util.cleanAuthor
@@ -22,13 +23,15 @@ import kotlinx.serialization.json.Json
         TagEntity::class, 
         PoetEntity::class, 
         TuneEntity::class,
-        PoemDraftEntity::class
+        PoemDraftEntity::class,
+        ReadingHistoryEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 9, to = 10),
-        AutoMigration(from = 10, to = 11)
+        AutoMigration(from = 10, to = 11),
+        AutoMigration(from = 11, to = 12)
     ]
 )
 @TypeConverters(Converters::class)
@@ -38,6 +41,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun tagDao(): TagDao
     abstract fun poetDao(): PoetDao
     abstract fun tuneDao(): TuneDao
+    abstract fun readingHistoryDao(): ReadingHistoryDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
