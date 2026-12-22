@@ -65,11 +65,4 @@ class PoetDetailViewModel @AssistedInject constructor(
             initialValue = PoetDetailUiState.Loading
         )
 
-    /**
-     * 示例：处理用户操作（如收藏该诗人的作品）
-     * 遵循 NiA 风格，ViewModel 暴露具体的方法供 UI 调用
-     */
-    fun togglePoemFavorite(poemId: String, isFavorite: Boolean) {
-        // TODO: 调用仓库层修改收藏状态
-    }
 }
