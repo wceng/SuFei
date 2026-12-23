@@ -88,6 +88,12 @@ interface PoemRepository {
     fun getAllTunes(): Flow<List<Tune>>
 
     /**
+     * 根据诗词标题（或已有词牌字段）查找数据库中的词牌及其描述，
+     * 返回结果已按当前繁简偏好转换。找不到或没有描述时返回 null。
+     */
+    suspend fun findTuneByTitle(title: String, tuneName: String? = null): Tune?
+
+    /**
      * 搜索诗人
      */
     fun searchPoets(query: String): Flow<List<Poet>>

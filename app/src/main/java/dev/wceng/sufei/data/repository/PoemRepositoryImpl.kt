@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -237,6 +238,22 @@ class PoemRepositoryImpl @Inject constructor(
         ) { entities, prefs ->
             entities.map { Tune(ChineseConverter.convert(it.name, prefs.chineseVariant)) }
         }.flowOn(Dispatchers.IO)
+
+    override suspend fun findTuneByTitle(title: String, tuneName: String?): Tune? {
+        val simplifiedTitle = ChineseConverter.toSimplified(title.trim())
+        val entity = tuneName
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { tuneDao.getTuneByName(ChineseConverter.toSimplified(it)) }
+            ?.takeIf { simplifiedTitle.contains(ChineseConverter.toSimplified(it.name)) }
+            ?: tuneDao.findTuneInTitle(simplifiedTitle)
+        val description = entity?.description?.takeIf { it.isNotBlank() } ?: return null
+        val prefs = userPreferencesDataSource.userPreferencesFlow.first()
+        return Tune(
+            name = ChineseConverter.convert(entity.name, prefs.chineseVariant),
+            description = ChineseConverter.convert(description, prefs.chineseVariant)
+        )
+    }
 
     override fun searchPoets(query: String): Flow<List<Poet>> {
         val sQuery = ChineseConverter.toSimplified(query)

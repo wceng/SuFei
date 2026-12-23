@@ -118,6 +118,7 @@
     <string name="action_remove_favorite">取消收藏</string>
     <string name="share_poem_title">分享诗词</string>
     <string name="share_from_app">—— 来自「素扉」数字诗集</string>
+    <string name="share_image_source">素扉 · 数字诗集</string>
     <string name="share_content_format">《%1$s》· %2$s [%3$s]\n\n%4$s\n\n%5$s</string>
     <string name="error_poem_not_found">未找到该诗词</string>
     <string name="error_poet_not_found">未找到该诗人信息</string>
@@ -132,6 +133,7 @@
     <string name="interpretation_translation">译文</string>
     <string name="interpretation_analysis">赏析</string>
     <string name="interpretation_background">背景</string>
+    <string name="tune_dialog_title">词牌 · %1$s</string>
 
     <!-- Splash -->
     <string name="splash_loading_1">正在为您裁切宣纸...</string>

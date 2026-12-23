@@ -7,6 +7,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.wceng.sufei.R
+import dev.wceng.sufei.data.model.Tune
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.data.model.UserPreferences
 import dev.wceng.sufei.data.repository.PoemRepository
@@ -14,6 +15,7 @@ import dev.wceng.sufei.data.repository.UserPreferencesRepository
 import dev.wceng.sufei.data.tts.TtsManager
 import dev.wceng.sufei.ui.navigation.Detail
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -59,6 +61,19 @@ class DetailViewModel @AssistedInject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = DetailUiState.Loading
     )
+
+    /** 当前诗词标题对应的词牌信息（含描述），标题中没有可匹配的词牌时为 null */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val tuneInfo: StateFlow<Tune?> = poemRepository.getUserPoemById(detail.id)
+        .map { it?.poem }
+        .distinctUntilChanged()
+        .mapLatest { poem -> poem?.let { poemRepository.findTuneByTitle(it.title, it.tune) } }
+        .flowOn(Dispatchers.IO)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
 
     /**
      * 通过诗人名称查询 ID，并通过 Channel 发射

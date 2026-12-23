@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -34,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -41,16 +43,25 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -60,11 +71,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.wceng.sufei.R
 import dev.wceng.sufei.data.model.Poem
+import dev.wceng.sufei.data.model.Tune
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.data.model.UserPreferences
 import dev.wceng.sufei.ui.theme.FeihongColor
 import dev.wceng.sufei.ui.theme.SuFeiTheme
 import dev.wceng.sufei.util.extractVerses
+import dev.wceng.sufei.util.splitVerses
 import dev.wceng.sufei.widget.BedsidePoemWidget
 import dev.wceng.sufei.widget.BedsidePoemWidgetReceiver
 import kotlinx.coroutines.launch
@@ -82,6 +95,7 @@ fun DetailScreen(
     val uiState by viewModel.uiState.collectAsState()
     val isTtsPlaying by viewModel.isTtsPlaying.collectAsState()
     val currentSentenceIndex by viewModel.currentSentenceIndex.collectAsState()
+    val tuneInfo by viewModel.tuneInfo.collectAsState()
 
     val errorPoemNotFound = stringResource(R.string.error_poem_not_found)
 
@@ -102,6 +116,7 @@ fun DetailScreen(
         uiState = uiState,
         isTtsPlaying = isTtsPlaying,
         currentSentenceIndex = currentSentenceIndex,
+        tuneInfo = tuneInfo,
         onBack = onBack,
         onPoetClick = { poetName ->
             viewModel.navigateToPoetByName(poetName)
@@ -137,6 +152,7 @@ fun DetailContent(
     uiState: DetailUiState,
     isTtsPlaying: Boolean,
     currentSentenceIndex: Int?,
+    tuneInfo: Tune?,
     onBack: () -> Unit,
     onPoetClick: (String) -> Unit,
     onTagClick: (String) -> Unit,
@@ -165,9 +181,7 @@ fun DetailContent(
                         val actionTtsStart = stringResource(R.string.action_tts_start)
                         IconButton(onClick = {
                             val paragraphs = poem.content.split("\n")
-                            val verses = paragraphs.flatMap { p ->
-                                p.split(Regex("(?<=[，。！？；])")).filter { it.isNotBlank() }
-                            }
+                            val verses = paragraphs.flatMap { p -> splitVerses(p) }
                             val ttsSentences = listOf(poem.title, poem.dynasty, poem.author) + verses
                             onTtsToggle(ttsSentences)
                         }) {
@@ -217,7 +231,8 @@ fun DetailContent(
                         onTagClick = onTagClick,
                         onDynastyClick = onDynastyClick,
                         userPreferences = uiState.userPreferences,
-                        currentSentenceIndex = currentSentenceIndex
+                        currentSentenceIndex = currentSentenceIndex,
+                        tuneInfo = tuneInfo
                     )
                 }
                 is DetailUiState.Error -> {
@@ -241,9 +256,44 @@ fun PoemReader(
     onDynastyClick: (String) -> Unit,
     userPreferences: UserPreferences,
     currentSentenceIndex: Int?,
+    tuneInfo: Tune?,
     modifier: Modifier = Modifier
 ) {
     val poem = userPoem.poem
+    var showTuneDialog by rememberSaveable { mutableStateOf(false) }
+    val tuneRange: IntRange? = remember(poem.title, tuneInfo?.name) {
+        val tuneName = tuneInfo?.name
+        if (tuneName.isNullOrEmpty()) {
+            null
+        } else {
+            val start = poem.title.indexOf(tuneName)
+            if (start >= 0) start until (start + tuneName.length) else null
+        }
+    }
+    val titleText = buildAnnotatedString {
+        val range = tuneRange
+        if (range == null) {
+            append(poem.title)
+        } else {
+            append(poem.title.substring(0, range.first))
+            withLink(
+                LinkAnnotation.Clickable(
+                    tag = "tune_info",
+                    linkInteractionListener = { showTuneDialog = true }
+                )
+            ) {
+                withStyle(
+                    SpanStyle(
+                        color = MaterialTheme.colorScheme.primary,
+                        textDecoration = TextDecoration.Underline
+                    )
+                ) {
+                    append(poem.title.substring(range.first, range.last + 1))
+                }
+            }
+            append(poem.title.substring(range.last + 1))
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -251,9 +301,9 @@ fun PoemReader(
             .padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // 标题
+        // 标题（存在对应词牌时，仅词牌部分可点击）
         Text(
-            text = poem.title,
+            text = titleText,
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = (20 * userPreferences.fontSizeMultiplier).sp,
@@ -352,15 +402,47 @@ fun PoemReader(
 
         Spacer(modifier = Modifier.height(64.dp))
     }
+
+    if (showTuneDialog && tuneInfo != null) {
+        val tune = tuneInfo
+        AlertDialog(
+            onDismissRequest = { showTuneDialog = false },
+            title = {
+                Text(
+                    text = stringResource(R.string.tune_dialog_title, tune.name),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                )
+            },
+            text = {
+                SelectionContainer {
+                    Text(
+                        text = tune.description.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp),
+                        modifier = Modifier.verticalScroll(rememberScrollState())
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showTuneDialog = false }) {
+                    Text(text = stringResource(R.string.action_close))
+                }
+            }
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PoemBody(content: String, userPreferences: UserPreferences, currentSentenceIndex: Int?) {
-    val paragraphs = content.split("\n")
+    // 过滤空行，避免空白段落产生多余间距
+    val paragraphs = content.split("\n").filter { it.isNotBlank() }
     var globalVerseIndex = 3 // 从 3 开始，因为 0:标题, 1:朝代, 2:作者
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        paragraphs.forEach { paragraph ->
+        paragraphs.forEachIndexed { index, paragraph ->
+            // 段（阙）之间留出比句内行距更大的空白，形成明显分隔
+            if (index > 0) {
+                Spacer(modifier = Modifier.height((28 * userPreferences.lineHeightMultiplier).dp))
+            }
             FlowRow(
                 horizontalArrangement = Arrangement.Center,
                 verticalArrangement = Arrangement.spacedBy((12 * userPreferences.lineHeightMultiplier).dp),
@@ -384,10 +466,10 @@ private fun PoemBody(content: String, userPreferences: UserPreferences, currentS
                     globalVerseIndex++
                 }
             }
-            Spacer(modifier = Modifier.height((16 * userPreferences.lineHeightMultiplier).dp))
         }
     }
 }
+
 
 @Composable
 fun InterpretationSection(
@@ -457,6 +539,7 @@ fun DetailContentPreview() {
             ),
             isTtsPlaying = false,
             currentSentenceIndex = null,
+            tuneInfo = null,
             onBack = {},
             onPoetClick = {},
             onTagClick = {},
