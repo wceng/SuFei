@@ -6,6 +6,7 @@ import dev.wceng.sufei.data.model.PoemDraft
 import dev.wceng.sufei.data.model.SearchResult
 import dev.wceng.sufei.data.model.Tag
 import dev.wceng.sufei.data.model.Tune
+import androidx.paging.PagingData
 import dev.wceng.sufei.data.model.UserPoem
 import kotlinx.coroutines.flow.Flow
 
@@ -41,6 +42,16 @@ interface PoemRepository {
         tune: String? = null,
         limit: Int = 50
     ): Flow<SearchResult>
+
+    /**
+     * 分页搜索诗词（供万卷页使用），结果与当前用户偏好（收藏、繁简）实时合并
+     */
+    fun searchPoemsPaging(
+        query: String,
+        dynasty: String? = null,
+        tag: String? = null,
+        tune: String? = null
+    ): Flow<PagingData<UserPoem>>
 
     /**
      * 获取高质量随机诗词
@@ -112,6 +123,14 @@ interface PoemRepository {
      * 获取指定诗人的所有作品
      */
     fun getPoemsByPoet(authorName: String): Flow<List<UserPoem>>
+
+    /**
+     * 分页获取指定诗人的作品，支持按关键词过滤标题/正文
+     */
+    fun getPoemsByPoetPaging(
+        authorName: String,
+        query: String = ""
+    ): Flow<PagingData<UserPoem>>
 
     /**
      * 设置待固定的诗词 ID（用户点击 Pin 后写入内存，不持久化）

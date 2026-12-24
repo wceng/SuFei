@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -42,6 +43,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -62,13 +64,18 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.paging.LoadState
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import dev.wceng.sufei.R
 import dev.wceng.sufei.data.model.Poem
 import dev.wceng.sufei.data.model.Poet
-import dev.wceng.sufei.data.model.SearchResult
 import dev.wceng.sufei.data.model.Tag
 import dev.wceng.sufei.data.model.Tune
 import dev.wceng.sufei.data.model.UserPoem
@@ -76,6 +83,7 @@ import dev.wceng.sufei.ui.components.PoemPreviewCard
 import dev.wceng.sufei.ui.components.PoetPreviewCard
 import dev.wceng.sufei.ui.components.SuFeiSearchField
 import dev.wceng.sufei.ui.theme.SuFeiTheme
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -91,7 +99,8 @@ fun ExploreScreen(
     viewModel: ExploreViewModel = hiltViewModel()
 ) {
     val searchQuery by viewModel.searchQuery.collectAsState()
-    val searchResult by viewModel.searchResults.collectAsState()
+    val poets by viewModel.poets.collectAsState()
+    val poems = viewModel.poemPagingFlow.collectAsLazyPagingItems()
     val selectedDynasty by viewModel.selectedDynasty.collectAsState()
     val selectedTag by viewModel.selectedTag.collectAsState()
     val selectedTune by viewModel.selectedTune.collectAsState()
@@ -119,7 +128,8 @@ fun ExploreScreen(
             onTuneSelect = viewModel::onTuneSelect,
             recommendedTags = recommendedTags,
             recommendedTunes = recommendedTunes,
-            searchResult = searchResult,
+            poets = poets,
+            poems = poems,
             onPoemClick = onPoemClick,
             onPoetClick = onPoetClick,
             onAllTagsClick = {
@@ -233,7 +243,8 @@ fun ExploreContent(
     onTuneSelect: (String?) -> Unit,
     recommendedTags: List<Tag>,
     recommendedTunes: List<Tune>,
-    searchResult: SearchResult,
+    poets: List<Poet>,
+    poems: LazyPagingItems<UserPoem>,
     onPoemClick: (String) -> Unit,
     onPoetClick: (String) -> Unit,
     onAllTagsClick: () -> Unit,
@@ -361,21 +372,93 @@ fun ExploreContent(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalItemSpacing = 12.dp
         ) {
-            if (searchResult.poets.isNotEmpty()) {
+            if (poets.isNotEmpty()) {
                 item(span = StaggeredGridItemSpan.FullLine) {
                     SectionTitle(stringResource(R.string.explore_section_poet))
                 }
-                items(searchResult.poets, key = { "poet_${it.id}" }) { poet ->
+                items(poets, key = { "poet_${it.id}" }) { poet ->
                     PoetPreviewCard(poet = poet, onClick = { onPoetClick(poet.id) })
                 }
             }
 
-            if (searchResult.poems.isNotEmpty()) {
+            when (val refreshState = poems.loadState.refresh) {
+                is LoadState.Loading -> {
+                    if (poems.itemCount == 0) {
+                        item(span = StaggeredGridItemSpan.FullLine) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                    }
+                }
+                is LoadState.Error -> {
+                    if (poems.itemCount == 0) {
+                        item(span = StaggeredGridItemSpan.FullLine) {
+                            ExploreLoadErrorFooter(onRetry = { poems.retry() })
+                        }
+                    }
+                }
+                is LoadState.NotLoading -> Unit
+            }
+
+            if (poems.itemCount > 0) {
                 item(span = StaggeredGridItemSpan.FullLine) {
                     SectionTitle(stringResource(R.string.explore_section_poem))
                 }
-                items(searchResult.poems, key = { "poem_${it.poem.id}" }) { userPoem ->
-                    PoemPreviewCard(userPoem = userPoem, onClick = { onPoemClick(userPoem.poem.id) })
+                items(
+                    count = poems.itemCount,
+                    key = poems.itemKey { poem -> "poem_${poem.poem.id}" }
+                ) { index ->
+                    val userPoem = poems[index]
+                    if (userPoem != null) {
+                        PoemPreviewCard(
+                            userPoem = userPoem,
+                            onClick = { onPoemClick(userPoem.poem.id) }
+                        )
+                    }
+                }
+
+                when (val appendState = poems.loadState.append) {
+                    is LoadState.Loading -> {
+                        item(span = StaggeredGridItemSpan.FullLine) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            }
+                        }
+                    }
+                    is LoadState.Error -> {
+                        item(span = StaggeredGridItemSpan.FullLine) {
+                            ExploreLoadErrorFooter(onRetry = { poems.retry() })
+                        }
+                    }
+                    is LoadState.NotLoading -> {
+                        if (appendState.endOfPaginationReached) {
+                            item(span = StaggeredGridItemSpan.FullLine) {
+                                Text(
+                                    text = stringResource(R.string.explore_no_more),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 16.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -442,6 +525,20 @@ fun FilterRowWithMore(
 }
 
 @Composable
+private fun ExploreLoadErrorFooter(onRetry: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        TextButton(onClick = onRetry) {
+            Text(text = stringResource(R.string.explore_load_retry))
+        }
+    }
+}
+
+@Composable
 fun SectionTitle(title: String) {
     Text(
         text = title,
@@ -459,6 +556,26 @@ fun SectionTitle(title: String) {
 @Composable
 fun ExploreContentPreview() {
     SuFeiTheme {
+        val samplePoems = remember {
+            flowOf(
+                PagingData.from(
+                    listOf(
+                        UserPoem(
+                            poem = Poem(
+                                id = "1",
+                                sourceUrl = "",
+                                title = "静夜思",
+                                author = "李白",
+                                dynasty = "唐代",
+                                content = "床前明月光...",
+                                tags = listOf()
+                            ),
+                            isFavorite = false
+                        )
+                    )
+                )
+            )
+        }
         ExploreContent(
             searchQuery = "李白",
             onSearchQueryChange = {},
@@ -470,15 +587,8 @@ fun ExploreContentPreview() {
             onTuneSelect = {},
             recommendedTags = listOf(Tag("送别")),
             recommendedTunes = listOf(Tune("浣溪沙")),
-            searchResult = SearchResult(
-                poets = listOf(Poet(id = "1", name = "李白", dynasty = "唐代", lifetime = "诗仙李白...")),
-                poems = listOf(
-                    UserPoem(
-                        poem = Poem(id = "1", sourceUrl = "", title = "静夜思", author = "李白", dynasty = "唐代", content = "床前明月光...", tags = listOf()),
-                        isFavorite = false
-                    )
-                )
-            ),
+            poets = listOf(Poet(id = "1", name = "李白", dynasty = "唐代", lifetime = "诗仙李白...")),
+            poems = samplePoems.collectAsLazyPagingItems(),
             onPoemClick = {},
             onPoetClick = {},
             onAllTagsClick = {},

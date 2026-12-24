@@ -26,7 +26,7 @@ import kotlinx.serialization.json.Json
         PoemDraftEntity::class,
         ReadingHistoryEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 9, to = 10),
@@ -44,6 +44,18 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun readingHistoryDao(): ReadingHistoryDao
 
     companion object {
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE poems ADD COLUMN popularity INTEGER NOT NULL DEFAULT 0"
+                )
+                db.execSQL(buildPoemPopularityBackfillSql())
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_poems_popularity ON poems(popularity)"
+                )
+            }
+        }
+
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 // 清理标题中的斜杠脏数据

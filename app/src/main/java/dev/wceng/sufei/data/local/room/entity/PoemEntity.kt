@@ -1,6 +1,8 @@
 package dev.wceng.sufei.data.local.room.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import dev.wceng.sufei.data.model.Poem
 import dev.wceng.sufei.util.cleanPoemContent
@@ -9,7 +11,10 @@ import dev.wceng.sufei.util.cleanPoemContent
  * 数据库实体类 (Room 内部使用)
  * 仅存储诗词基础数据，不包含收藏状态
  */
-@Entity(tableName = "poems")
+@Entity(
+    tableName = "poems",
+    indices = [Index(value = ["popularity"])]
+)
 data class PoemEntity(
     @PrimaryKey
     val id: String,              // UUID
@@ -23,7 +28,9 @@ data class PoemEntity(
     val notes: String? = null,   // 注释
     val translation: String? = null, // 译文
     val intro: String? = null,   // 赏析
-    val background: String? = null // 创作背景
+    val background: String? = null, // 创作背景
+    @ColumnInfo(defaultValue = "0")
+    val popularity: Int = 0      // 热度评分（用于排序）
 )
 
 /**

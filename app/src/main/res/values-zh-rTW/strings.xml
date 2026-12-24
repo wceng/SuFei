@@ -83,6 +83,8 @@
     <string name="explore_main_search_placeholder">搜尋詩人、標題、內容</string>
     <string name="explore_section_poet">詩人</string>
     <string name="explore_section_poem">詩詞</string>
+    <string name="explore_no_more">沒有更多了</string>
+    <string name="explore_load_retry">載入失敗，點擊重試</string>
 
     <!-- Poet Detail -->
     <string name="poet_detail_tab_intro">介紹</string>
@@ -91,6 +93,7 @@
     <string name="poet_detail_view_all">查看全部</string>
     <string name="poet_detail_works_collection">作品集</string>
     <string name="poet_detail_no_works">暫無作品數據</string>
+    <string name="poet_works_search_no_results">未找到相關作品</string>
 
     <!-- Poet Works -->
     <string name="poet_works_title">%s的作品</string>

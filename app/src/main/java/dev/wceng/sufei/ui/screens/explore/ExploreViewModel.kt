@@ -2,18 +2,22 @@ package dev.wceng.sufei.ui.screens.explore
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dev.wceng.sufei.data.model.SearchResult
+import dev.wceng.sufei.data.model.Poet
 import dev.wceng.sufei.data.model.Tag
 import dev.wceng.sufei.data.model.Tune
+import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.data.repository.PoemRepository
 import dev.wceng.sufei.data.repository.UserPreferencesRepository
 import dev.wceng.sufei.util.ChineseConverter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -121,26 +126,37 @@ class ExploreViewModel @AssistedInject constructor(
         initialValue = emptyList()
     )
 
-    // 混合搜索结果：包含诗人和诗词
-    val searchResults: StateFlow<SearchResult> =
+    // 诗人搜索（仅按关键词查询，单独维护列表）
+    val poets: StateFlow<List<Poet>> = _searchQuery
+        .debounce(200)
+        .flatMapLatest { query ->
+            if (query.isBlank()) {
+                flowOf(emptyList())
+            } else {
+                poemRepository.searchPoets(query)
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    // 诗词分页搜索结果（Paging 3）
+    val poemPagingFlow: Flow<PagingData<UserPoem>> =
         combine(_searchQuery, _selectedDynasty, _selectedTag, _selectedTune) { query, dynasty, tag, tune ->
             DataTuple(query, dynasty, tag, tune)
         }
             .debounce(200)
             .flatMapLatest { tuple ->
-                if (tuple.query.isBlank() && tuple.dynasty == null && tuple.tag == null && tuple.tune == null) {
-                    poemRepository.getAllUserPoems(limit = 50).map { poems ->
-                        SearchResult(poems = poems)
-                    }
-                } else {
-                    poemRepository.searchAll(tuple.query, tuple.dynasty, tuple.tag, tuple.tune, limit = 50)
-                }
+                poemRepository.searchPoemsPaging(
+                    query = tuple.query,
+                    dynasty = tuple.dynasty,
+                    tag = tuple.tag,
+                    tune = tuple.tune
+                )
             }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = SearchResult()
-            )
+            .cachedIn(viewModelScope)
 
     fun onSearchQueryChange(newQuery: String) {
         _searchQuery.value = newQuery

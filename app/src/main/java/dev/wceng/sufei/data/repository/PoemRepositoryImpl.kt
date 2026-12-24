@@ -1,5 +1,9 @@
 package dev.wceng.sufei.data.repository
 
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.map
 import dev.wceng.sufei.data.local.datastore.UserPreferencesDataSource
 import dev.wceng.sufei.data.local.room.PoemDao
 import dev.wceng.sufei.data.local.room.PoetDao
@@ -20,6 +24,8 @@ import dev.wceng.sufei.data.model.Tag
 import dev.wceng.sufei.data.model.Tune
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.util.ChineseConverter
+import dev.wceng.sufei.util.PoemPopularityScorer
+import dev.wceng.sufei.util.WeightedRandomSelector
 import dev.wceng.sufei.util.convert
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,6 +41,7 @@ import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.random.Random
 
 @Singleton
 class PoemRepositoryImpl @Inject constructor(
@@ -102,6 +109,36 @@ class PoemRepositoryImpl @Inject constructor(
         }.flowOn(Dispatchers.IO)
     }
 
+    override fun searchPoemsPaging(
+        query: String,
+        dynasty: String?,
+        tag: String?,
+        tune: String?
+    ): Flow<PagingData<UserPoem>> {
+        val sQuery = ChineseConverter.toSimplified(query)
+        val sDynasty = dynasty?.let { ChineseConverter.toSimplified(it) }
+        val sTag = tag?.let { ChineseConverter.toSimplified(it) }
+        val sTune = tune?.let { ChineseConverter.toSimplified(it) }
+
+        val pager = Pager(
+            config = PagingConfig(
+                pageSize = 30,
+                initialLoadSize = 60,
+                prefetchDistance = 10,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = {
+                poemDao.searchPoemsPaging(sQuery, sDynasty, sTag, sTune)
+            }
+        )
+        return combine(
+            pager.flow,
+            userPreferencesDataSource.userPreferencesFlow
+        ) { pagingData, prefs ->
+            pagingData.map { entity -> UserPoem(entity, prefs) }
+        }
+    }
+
     override fun searchAll(
         query: String,
         dynasty: String?,
@@ -122,21 +159,30 @@ class PoemRepositoryImpl @Inject constructor(
     }
 
     override fun getRandomUserPoem(): Flow<UserPoem?> {
-        return combine(
-            poemDao.getHighQualityRandomPoems(1),
-            userPreferencesDataSource.userPreferencesFlow
-        ) { entities, prefs ->
-            entities.firstOrNull()?.let { UserPoem(it, prefs) }
-        }.flowOn(Dispatchers.IO)
+        return getRandomUserPoems(limit = 1).map { it.firstOrNull() }
     }
 
     override fun getRandomUserPoems(limit: Int): Flow<List<UserPoem>> {
+        if (limit <= 0) return flowOf(emptyList())
+        // 先取一批随机候选，再按热度权重无放回抽样，兼顾名篇概率与偶遇随机性
+        val poolSize = maxOf(limit * HOME_CANDIDATE_POOL_MULTIPLIER, HOME_CANDIDATE_POOL_MIN)
         return combine(
-            poemDao.getHighQualityRandomPoems(limit),
+            poemDao.getHighQualityRandomPoems(poolSize),
             userPreferencesDataSource.userPreferencesFlow
         ) { entities, prefs ->
-            entities.map { UserPoem(it, prefs) }
+            WeightedRandomSelector.select(
+                items = entities,
+                count = limit,
+                random = Random.Default,
+                weight = { entity -> HOME_BASE_POPULARITY_WEIGHT + entity.popularity }
+            ).map { entity -> UserPoem(entity, prefs) }
         }.flowOn(Dispatchers.IO)
+    }
+
+    private companion object {
+        const val HOME_CANDIDATE_POOL_MIN = 200
+        const val HOME_CANDIDATE_POOL_MULTIPLIER = 20
+        const val HOME_BASE_POPULARITY_WEIGHT = 40
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -161,34 +207,36 @@ class PoemRepositoryImpl @Inject constructor(
 
     override suspend fun saveUserPoem(draft: PoemDraft): String {
         val poemId = UUID.randomUUID().toString()
+        val entity = PoemEntity(
+            id = poemId,
+            sourceUrl = "user",
+            title = ChineseConverter.toSimplified(draft.title.trim()).ifBlank { "无题" },
+            author = ChineseConverter.toSimplified(draft.author.trim()).ifBlank { "佚名" },
+            dynasty = ChineseConverter.toSimplified(draft.dynasty.trim()).ifBlank { "当代" },
+            content = ChineseConverter.toSimplified(draft.content),
+            tags = draft.tags.map { ChineseConverter.toSimplified(it.trim()) }.filter { it.isNotEmpty() }.distinct(),
+            tune = draft.tuneName?.trim()?.takeIf { it.isNotEmpty() }
+                ?.let { ChineseConverter.toSimplified(it) }
+        )
         poemDao.insertPoem(
-            PoemEntity(
-                id = poemId,
-                sourceUrl = "user",
-                title = ChineseConverter.toSimplified(draft.title.trim()).ifBlank { "无题" },
-                author = ChineseConverter.toSimplified(draft.author.trim()).ifBlank { "佚名" },
-                dynasty = ChineseConverter.toSimplified(draft.dynasty.trim()).ifBlank { "当代" },
-                content = ChineseConverter.toSimplified(draft.content),
-                tags = draft.tags.map { ChineseConverter.toSimplified(it.trim()) }.filter { it.isNotEmpty() }.distinct(),
-                tune = draft.tuneName?.trim()?.takeIf { it.isNotEmpty() }
-                    ?.let { ChineseConverter.toSimplified(it) }
-            )
+            entity.copy(popularity = PoemPopularityScorer.score(entity.toPoem()))
         )
         return poemId
     }
 
     override suspend fun updateUserPoem(id: String, draft: PoemDraft) {
         val existing = poemDao.getPoemById(id) ?: return
+        val updated = existing.copy(
+            title = ChineseConverter.toSimplified(draft.title.trim()).ifBlank { "无题" },
+            author = ChineseConverter.toSimplified(draft.author.trim()).ifBlank { "佚名" },
+            dynasty = ChineseConverter.toSimplified(draft.dynasty.trim()).ifBlank { "当代" },
+            content = ChineseConverter.toSimplified(draft.content),
+            tags = draft.tags.map { ChineseConverter.toSimplified(it.trim()) }.filter { it.isNotEmpty() }.distinct(),
+            tune = draft.tuneName?.trim()?.takeIf { it.isNotEmpty() }
+                ?.let { ChineseConverter.toSimplified(it) }
+        )
         poemDao.insertPoem(
-            existing.copy(
-                title = ChineseConverter.toSimplified(draft.title.trim()).ifBlank { "无题" },
-                author = ChineseConverter.toSimplified(draft.author.trim()).ifBlank { "佚名" },
-                dynasty = ChineseConverter.toSimplified(draft.dynasty.trim()).ifBlank { "当代" },
-                content = ChineseConverter.toSimplified(draft.content),
-                tags = draft.tags.map { ChineseConverter.toSimplified(it.trim()) }.filter { it.isNotEmpty() }.distinct(),
-                tune = draft.tuneName?.trim()?.takeIf { it.isNotEmpty() }
-                    ?.let { ChineseConverter.toSimplified(it) }
-            )
+            updated.copy(popularity = PoemPopularityScorer.score(updated.toPoem()))
         )
     }
 
@@ -289,6 +337,31 @@ class PoemRepositoryImpl @Inject constructor(
                 UserPoem(entity, prefs)
             }
         }.flowOn(Dispatchers.IO)
+    }
+
+    override fun getPoemsByPoetPaging(
+        authorName: String,
+        query: String
+    ): Flow<PagingData<UserPoem>> {
+        val sAuthor = ChineseConverter.toSimplified(authorName)
+        val sQuery = ChineseConverter.toSimplified(query)
+        val pager = Pager(
+            config = PagingConfig(
+                pageSize = 30,
+                initialLoadSize = 60,
+                prefetchDistance = 10,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = {
+                poemDao.getPoemsByAuthorPaging(sAuthor, sQuery)
+            }
+        )
+        return combine(
+            pager.flow,
+            userPreferencesDataSource.userPreferencesFlow
+        ) { pagingData, prefs ->
+            pagingData.map { entity -> UserPoem(entity, prefs) }
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -2,6 +2,8 @@ package dev.wceng.sufei.ui.screens.poetworks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -9,39 +11,37 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.data.repository.PoemRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 
-sealed interface PoetWorksUiState {
-    data class Success(
-        val poems: List<UserPoem>,
-        val poetName: String
-    ) : PoetWorksUiState
-
-    data object Loading : PoetWorksUiState
-    data class Error(val message: String) : PoetWorksUiState
-}
-
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel(assistedFactory = PoetWorksViewModel.Factory::class)
 class PoetWorksViewModel @AssistedInject constructor(
-    @Assisted private val poetName: String,
+    @Assisted val poetName: String,
     private val poemRepository: PoemRepository
 ) : ViewModel() {
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<PoetWorksUiState> = poemRepository.getPoemsByPoet(poetName)
-        .map { poems ->
-            if (poems.isNotEmpty()) {
-                PoetWorksUiState.Success(poems = poems, poetName = poetName)
-            } else {
-                PoetWorksUiState.Error("未找到该诗人的作品")
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery = _searchQuery.asStateFlow()
+
+    /** 当前诗人的作品分页流，按搜索词实时过滤 */
+    val poemPagingFlow: Flow<PagingData<UserPoem>> =
+        _searchQuery
+            .debounce(200)
+            .distinctUntilChanged()
+            .flatMapLatest { query ->
+                poemRepository.getPoemsByPoetPaging(poetName, query)
             }
-        }
-        .catch { emit(PoetWorksUiState.Error(it.message ?: "加载失败")) }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = PoetWorksUiState.Loading
-        )
+            .cachedIn(viewModelScope)
+
+    fun onSearchQueryChange(query: String) {
+        _searchQuery.value = query
+    }
 
     @AssistedFactory
     interface Factory {

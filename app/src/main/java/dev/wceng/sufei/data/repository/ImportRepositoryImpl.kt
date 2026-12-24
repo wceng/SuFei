@@ -14,6 +14,7 @@ import dev.wceng.sufei.data.model.Tune
 import dev.wceng.sufei.util.cleanTitle
 import dev.wceng.sufei.util.cleanAuthor
 import dev.wceng.sufei.util.cleanDescription
+import dev.wceng.sufei.util.PoemPopularityScorer
 import dev.wceng.sufei.util.cleanPoemContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -170,7 +171,11 @@ class ImportRepositoryImpl @Inject constructor(
                                     author = poem.author.cleanAuthor(),
                                     content = cleanPoemContent(poem.content)
                                 )
-                                entitiesToInsert.add(cleanedPoem.toEntity())
+                                entitiesToInsert.add(
+                                    cleanedPoem.toEntity().copy(
+                                        popularity = PoemPopularityScorer.score(cleanedPoem)
+                                    )
+                                )
                                 
                                 currentCount++
                                 if (entitiesToInsert.size >= 1000) {
