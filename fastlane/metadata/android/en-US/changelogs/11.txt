@@ -1,0 +1,1 @@
+Added reading history, paging in Explore and Poet Works, poem popularity ranking, and a redesigned Settings page with global font size, dark mode, custom font management, and GitHub/F-Droid links. Improved text selection, sharing cards, tune info, and localization.
