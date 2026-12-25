@@ -262,6 +262,7 @@ fun SuFeiTheme(
     dynamicColor: Boolean = false,
     fontFamilyId: String = AppFont.NOTO_SERIF_SC.id,
     customFonts: List<CustomFont> = emptyList(),
+    fontSizeMultiplier: Float = 1.0f,
     content: @Composable() () -> Unit
 ) {
   val colorScheme = when {
@@ -276,9 +277,22 @@ fun SuFeiTheme(
   val resolvedFontFamily = remember(fontFamilyId, customFonts) {
       resolveFontFamily(fontFamilyId, customFonts)
   }
-  val typography = remember(resolvedFontFamily) { suFeiTypography(resolvedFontFamily) }
+  val safeFontSizeMultiplier = if (fontSizeMultiplier > 0f) fontSizeMultiplier else 1.0f
+  val typography = remember(resolvedFontFamily, safeFontSizeMultiplier) {
+      suFeiTypography(resolvedFontFamily, safeFontSizeMultiplier)
+  }
+  val readingTextStyles = remember(resolvedFontFamily, safeFontSizeMultiplier) {
+      suFeiReadingTextStyles(resolvedFontFamily, safeFontSizeMultiplier)
+  }
+  val editorTextStyles = remember(resolvedFontFamily, safeFontSizeMultiplier) {
+      suFeiEditorTextStyles(resolvedFontFamily, safeFontSizeMultiplier)
+  }
 
-  CompositionLocalProvider(LocalAppFontFamily provides resolvedFontFamily) {
+  CompositionLocalProvider(
+      LocalAppFontFamily provides resolvedFontFamily,
+      LocalReadingTextStyles provides readingTextStyles,
+      LocalEditorTextStyles provides editorTextStyles
+  ) {
     MaterialTheme(
       colorScheme = colorScheme,
       typography = typography,

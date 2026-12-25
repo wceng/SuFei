@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+option java_package = "dev.wceng.sufei.data.local.datastore";
+option java_multiple_files = true;
+
+enum DarkThemeConfigProto {
+  FOLLOW_SYSTEM = 0;
+  LIGHT = 1;
+  DARK = 2;
+}

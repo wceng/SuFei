@@ -22,10 +22,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.wceng.sufei.data.model.Poem
 import dev.wceng.sufei.ui.theme.FeihongColor
 import dev.wceng.sufei.ui.theme.LocalAppFontFamily
+import dev.wceng.sufei.ui.theme.LocalReadingTextStyles
 
 /**
  * 诗词卡片视觉内容（主页卡片与分享图片共用）
@@ -36,6 +36,8 @@ fun PoemCardArtwork(
     displayLines: List<String>,
     modifier: Modifier = Modifier
 ) {
+    val cardStyles = LocalReadingTextStyles.current
+    val fontFamily = LocalAppFontFamily.current
     Row(
         modifier = modifier
             .fillMaxSize()
@@ -53,11 +55,9 @@ fun PoemCardArtwork(
                 spacing = 3.dp,
                 columnSpacing = 12.dp,
                 maxCharsPerColumn = 8,
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontFamily = LocalAppFontFamily.current,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 24.sp
+                style = cardStyles.cardTitle.copy(
+                    fontFamily = fontFamily,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             )
 
@@ -72,11 +72,9 @@ fun PoemCardArtwork(
                 VerticalText(
                     text = poem.author,
                     spacing = 2.dp,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = LocalAppFontFamily.current,
-                        color = FeihongColor,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp
+                    style = cardStyles.cardAuthor.copy(
+                        fontFamily = fontFamily,
+                        color = FeihongColor
                     )
                 )
             }
@@ -91,13 +89,9 @@ fun PoemCardArtwork(
                 VerticalText(
                     text = line,
                     spacing = 6.dp,
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        fontFamily = LocalAppFontFamily.current,
-                        fontWeight = FontWeight.Normal,
-                        lineHeight = 36.sp,
-                        letterSpacing = 1.5.sp,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
-                        fontSize = 22.sp
+                    style = cardStyles.cardVerse.copy(
+                        fontFamily = fontFamily,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
                     )
                 )
                 if (index < displayLines.size - 1) {

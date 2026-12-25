@@ -27,9 +27,15 @@ object DateUtils {
         val favoriteYear = calendar.get(Calendar.YEAR)
 
         return if (currentYear == favoriteYear) {
-            SimpleDateFormat("M月d日", Locale.getDefault()).format(Date(timestamp))
+            SimpleDateFormat(
+                context.getString(R.string.date_format_month_day),
+                Locale.getDefault()
+            ).format(Date(timestamp))
         } else {
-            SimpleDateFormat("yyyy年M月d日", Locale.getDefault()).format(Date(timestamp))
+            SimpleDateFormat(
+                context.getString(R.string.date_format_year_month_day),
+                Locale.getDefault()
+            ).format(Date(timestamp))
         }
     }
 }

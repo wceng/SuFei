@@ -1,6 +1,7 @@
 package dev.wceng.sufei.data.repository
 
 import dev.wceng.sufei.data.model.ChineseVariant
+import dev.wceng.sufei.data.model.DarkThemeConfig
 import dev.wceng.sufei.data.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
 
@@ -18,5 +19,6 @@ interface UserPreferencesRepository {
     suspend fun setUseDynamicColor(use: Boolean)
     suspend fun setFontFamilyId(id: String)
     suspend fun setChineseVariant(variant: ChineseVariant)
+    suspend fun setDarkThemeConfig(config: DarkThemeConfig)
     suspend fun updateDailyPoem(poemId: String, timestamp: Long)
 }

@@ -23,6 +23,12 @@ object Collection
 object Settings
 
 @Serializable
+object ReadingFont
+
+@Serializable
+object FontSize
+
+@Serializable
 data class Detail(val id: String)
 
 @Serializable

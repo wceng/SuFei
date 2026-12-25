@@ -21,6 +21,7 @@ class DateUtilsTest {
 
     @Test
     fun `formatDate returns date without year when timestamp is in current year`() {
+        every { context.getString(R.string.date_format_month_day) } returns "M月d日"
         val calendar = Calendar.getInstance()
         val currentYear = calendar.get(Calendar.YEAR)
         calendar.set(currentYear, Calendar.JULY, 8)
@@ -32,6 +33,7 @@ class DateUtilsTest {
 
     @Test
     fun `formatDate returns date with year when timestamp is in previous year`() {
+        every { context.getString(R.string.date_format_year_month_day) } returns "yyyy年M月d日"
         val calendar = Calendar.getInstance()
         val currentYear = calendar.get(Calendar.YEAR)
         calendar.set(currentYear - 1, Calendar.MARCH, 4)

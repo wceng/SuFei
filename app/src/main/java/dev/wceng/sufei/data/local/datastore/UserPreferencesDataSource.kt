@@ -3,6 +3,7 @@ package dev.wceng.sufei.data.local.datastore
 import androidx.datastore.core.DataStore
 import dev.wceng.sufei.data.model.AppFont
 import dev.wceng.sufei.data.model.ChineseVariant
+import dev.wceng.sufei.data.model.DarkThemeConfig
 import dev.wceng.sufei.data.model.UserPreferences as UserPreferencesModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -32,6 +33,11 @@ class UserPreferencesDataSource(
                     ChineseVariantProto.TRADITIONAL_HK -> ChineseVariant.TRADITIONAL_HK
                     ChineseVariantProto.TRADITIONAL_TW -> ChineseVariant.TRADITIONAL_TW
                     else -> detectDefaultVariant()
+                },
+                darkThemeConfig = when (proto.darkThemeConfig) {
+                    DarkThemeConfigProto.LIGHT -> DarkThemeConfig.LIGHT
+                    DarkThemeConfigProto.DARK -> DarkThemeConfig.DARK
+                    else -> DarkThemeConfig.FOLLOW_SYSTEM
                 }
             )
         }
@@ -124,6 +130,20 @@ class UserPreferencesDataSource(
                         ChineseVariant.TRADITIONAL_HK -> ChineseVariantProto.TRADITIONAL_HK
                         ChineseVariant.TRADITIONAL_TW -> ChineseVariantProto.TRADITIONAL_TW
                         ChineseVariant.SIMPLIFIED -> ChineseVariantProto.SIMPLIFIED
+                    }
+                )
+                .build()
+        }
+    }
+
+    suspend fun setDarkThemeConfig(config: DarkThemeConfig) {
+        updateData {
+            it.toBuilder()
+                .setDarkThemeConfig(
+                    when (config) {
+                        DarkThemeConfig.FOLLOW_SYSTEM -> DarkThemeConfigProto.FOLLOW_SYSTEM
+                        DarkThemeConfig.LIGHT -> DarkThemeConfigProto.LIGHT
+                        DarkThemeConfig.DARK -> DarkThemeConfigProto.DARK
                     }
                 )
                 .build()

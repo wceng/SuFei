@@ -9,46 +9,52 @@
 
     <!-- Settings -->
     <string name="settings_title">設定</string>
-    <string name="settings_section_reading">閱讀偏好</string>
+    <string name="settings_section_reading">閱讀</string>
     <string name="settings_font_size">字體大小</string>
-    <string name="settings_line_height">行間距</string>
-    <string name="settings_chinese_variant">字形顯示</string>
-    <string name="settings_section_appearance">外觀定制</string>
-    <string name="settings_dynamic_color">Material You 動態色彩</string>
-    <string name="settings_version">素扉 v%s</string>
-    <string name="settings_section_feedback">意見回饋與建議</string>
-    <string name="settings_feedback_issue">提交問題或建議</string>
+    <string name="settings_chinese_variant">繁簡轉換</string>
+    <string name="settings_dark_mode">暗色模式</string>
+    <string name="dark_mode_follow_system">跟隨系統</string>
+    <string name="dark_mode_light">亮色</string>
+    <string name="dark_mode_dark">暗色</string>
+    <string name="settings_section_appearance">外觀</string>
+    <string name="settings_dynamic_color">動態取色</string>
+    <string name="settings_version_label">版本</string>
+    <string name="settings_section_feedback">回饋</string>
+    <string name="settings_feedback_issue">問題回饋</string>
     <string name="settings_feedback_issue_summary">前往 GitHub 提交 Issue</string>
+    <string name="settings_section_about">關於</string>
+    <string name="settings_github">GitHub</string>
+    <string name="settings_github_summary">查看專案原始碼與更新</string>
+    <string name="settings_fdroid">F-Droid</string>
+    <string name="settings_fdroid_summary">前往 F-Droid 頁面取得應用</string>
+    <string name="link_clipboard_label">連結</string>
     <string name="settings_font_family">閱讀字體</string>
-    <string name="font_family_dialog_title">選擇字體</string>
     <string name="font_noto_serif_sc">思源宋體</string>
-    <string name="font_system_default">系統預設字體</string>
-    <string name="font_system_serif">系統襯線字體</string>
-    <string name="font_preview_sample">山高月小，水落石出</string>
+    <string name="font_system_default">預設字體</string>
+    <string name="font_system_serif">襯線字體</string>
+    <string name="font_preview_sample">床前明月光，疑是地上霜</string>
     <string name="font_section_builtin">內置字體</string>
     <string name="font_section_custom">已匯入字體</string>
     <string name="font_import_action">匯入字體檔案…</string>
+    <string name="font_import_hint">支援 .ttf / .otf 字體檔案，匯入後自動選取</string>
     <string name="font_import_success">字體已匯入</string>
     <string name="font_import_failed">無法識別該字體檔案，請選擇有效的 TTF 或 OTF 字體</string>
     <string name="font_delete_title">刪除字體</string>
     <string name="font_delete_message">確定要刪除字體「%1$s」嗎？</string>
     <string name="font_delete_fallback_toast">已刪除字體，已復原預設字體</string>
+    <string name="font_size_reset_default">還原預設</string>
+    <string name="font_size_small">小</string>
+    <string name="font_size_large">大</string>
+    <string name="font_size_percent">%1$d%%</string>
+    <string name="font_size_sample_poem">牀前明月光，疑是地上霜。\n舉頭望明月，低頭思故鄉。</string>
 
     <!-- Feedback -->
-    <string name="feedback_dialog_title">提交問題或建議</string>
-    <string name="feedback_title_label">問題標題</string>
-    <string name="feedback_title_placeholder">簡要描述問題或建議</string>
-    <string name="feedback_content_label">問題描述</string>
-    <string name="feedback_content_placeholder">請詳細描述遇到的問題或建議…</string>
-    <string name="feedback_dialog_submit">前往提交</string>
     <string name="feedback_no_browser">未找到可用瀏覽器，連結已複製</string>
-    <string name="feedback_long_content_copied">內容較長，已複製到剪貼簿，請貼上到正文中</string>
-    <string name="feedback_clipboard_label">問題回饋</string>
 
     <!-- Chinese Variants -->
-    <string name="variant_simplified">簡體中文（中國大陸）</string>
-    <string name="variant_traditional_hk">繁體中文（中國香港）</string>
-    <string name="variant_traditional_tw">繁體中文（中國台灣）</string>
+    <string name="variant_simplified">簡體</string>
+    <string name="variant_traditional_hk">繁體（香港）</string>
+    <string name="variant_traditional_tw">繁體（台灣）</string>
 
     <!-- Widgets -->
     <string name="widget_daily_poem_name">每日一言</string>
@@ -142,9 +148,13 @@
     <string name="splash_loading_1">正在為您裁切宣紙...</string>
     <string name="splash_loading_2">正為您整理萬卷書...</string>
     <string name="splash_loading_3">墨香已至，即將開啟...</string>
+    <string name="splash_import_failed">初始化失敗，請重試</string>
+    <string name="splash_import_failed_detail">初始化失敗：%1$s</string>
 
     <!-- Date Groups -->
     <string name="date_old_favorites">往日收藏</string>
+    <string name="date_format_month_day">M月d日</string>
+    <string name="date_format_year_month_day">yyyy年M月d日</string>
     <string name="collection_search_no_results">未找到相關收藏</string>
 
     <string name="action_close">關閉</string>
@@ -190,6 +200,7 @@
     <string name="write_poem_no_matching_tags">未在標籤庫中找到相關標籤</string>
     <string name="write_poem_saving">儲存中…</string>
     <string name="write_poem_incomplete_content">詩詞內容不完整</string>
+    <string name="write_poem_save_failed">儲存失敗，請重試</string>
     <string name="write_poem_incomplete_punctuation">標點符號不完整</string>
     <string name="write_poem_tune_format_label">題材格式：</string>
     <string name="write_poem_drafts">草稿箱</string>

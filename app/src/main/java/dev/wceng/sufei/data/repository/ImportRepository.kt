@@ -6,7 +6,7 @@ sealed class ImportState {
     data object Idle : ImportState()
     data class Importing(val progress: Float) : ImportState()
     data object Success : ImportState()
-    data class Error(val message: String) : ImportState()
+    data class Error(val detail: String? = null) : ImportState()
 }
 
 interface ImportRepository {

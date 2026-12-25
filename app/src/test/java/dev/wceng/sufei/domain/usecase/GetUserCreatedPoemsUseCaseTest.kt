@@ -39,6 +39,8 @@ class GetUserCreatedPoemsUseCaseTest {
 
         every { poemRepository.getUserCreatedPoems() } returns flowOf(listOf(poem1, poem2, poem3))
         every { context.getString(R.string.date_old_favorites) } returns "往日收藏"
+        every { context.getString(R.string.date_format_month_day) } returns "M月d日"
+        every { context.getString(R.string.date_format_year_month_day) } returns "yyyy年M月d日"
 
         val result = useCase().first()
 

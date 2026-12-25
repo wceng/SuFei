@@ -4,6 +4,7 @@ option java_package = "dev.wceng.sufei.data.local.datastore";
 option java_multiple_files = true;
 
 import "chinese_variant.proto";
+import "dark_theme_config.proto";
 
 message UserPreferences {
   repeated string favorite_poem_ids = 1 [deprecated = true];
@@ -23,4 +24,6 @@ message UserPreferences {
   map<string, int64> favorites = 10;
   // 用户创作的诗词 ID 及其创作时间戳 (ID → timestamp)
   map<string, int64> user_poems = 11;
+  // 暗色模式
+  DarkThemeConfigProto dark_theme_config = 12;
 }

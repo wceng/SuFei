@@ -62,7 +62,7 @@ class ImportRepositoryImpl @Inject constructor(
                 
                 _importState.value = ImportState.Success
             } catch (e: Exception) {
-                _importState.value = ImportState.Error("初始化失败: ${e.message}")
+                _importState.value = ImportState.Error(e.message)
             }
         }
     }

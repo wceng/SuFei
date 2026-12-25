@@ -39,6 +39,8 @@ class GetGroupedFavoritesUseCaseTest {
 
         every { poemRepository.getFavoriteUserPoems() } returns flowOf(listOf(poem1, poem2, poem3))
         every { context.getString(R.string.date_old_favorites) } returns "往日收藏"
+        every { context.getString(R.string.date_format_month_day) } returns "M月d日"
+        every { context.getString(R.string.date_format_year_month_day) } returns "yyyy年M月d日"
         // DateUtils.formatDate depends on system time for "今年" vs "往年", 
         // but for small timestamps it should return "往日收藏" (if <= 0) or a formatted date.
         // Since we are mocking context and R.string, let's just assume what DateUtils returns.

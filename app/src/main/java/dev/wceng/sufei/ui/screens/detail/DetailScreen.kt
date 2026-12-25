@@ -65,7 +65,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -74,9 +73,10 @@ import dev.wceng.sufei.data.model.Poem
 import dev.wceng.sufei.data.model.Tune
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.data.model.UserPreferences
+import dev.wceng.sufei.ui.components.PoemContent
 import dev.wceng.sufei.ui.theme.FeihongColor
+import dev.wceng.sufei.ui.theme.LocalReadingTextStyles
 import dev.wceng.sufei.ui.theme.SuFeiTheme
-import dev.wceng.sufei.util.extractVerses
 import dev.wceng.sufei.util.splitVerses
 import dev.wceng.sufei.widget.BedsidePoemWidget
 import dev.wceng.sufei.widget.BedsidePoemWidgetReceiver
@@ -230,7 +230,6 @@ fun DetailContent(
                         onPoetClick = onPoetClick,
                         onTagClick = onTagClick,
                         onDynastyClick = onDynastyClick,
-                        userPreferences = uiState.userPreferences,
                         currentSentenceIndex = currentSentenceIndex,
                         tuneInfo = tuneInfo
                     )
@@ -254,7 +253,6 @@ fun PoemReader(
     onPoetClick: (String) -> Unit,
     onTagClick: (String) -> Unit,
     onDynastyClick: (String) -> Unit,
-    userPreferences: UserPreferences,
     currentSentenceIndex: Int?,
     tuneInfo: Tune?,
     modifier: Modifier = Modifier
@@ -294,6 +292,7 @@ fun PoemReader(
             append(poem.title.substring(range.last + 1))
         }
     }
+    val readingStyles = LocalReadingTextStyles.current
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -304,10 +303,7 @@ fun PoemReader(
         // 标题（存在对应词牌时，仅词牌部分可点击）
         Text(
             text = titleText,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = (20 * userPreferences.fontSizeMultiplier).sp,
-                letterSpacing = 2.sp,
+            style = readingStyles.title.copy(
                 color = if (currentSentenceIndex == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
             ),
             textAlign = TextAlign.Center
@@ -319,24 +315,21 @@ fun PoemReader(
         Row {
             Text(
                 text = poem.dynasty,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    color = if (currentSentenceIndex == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                    fontSize = (14 * userPreferences.fontSizeMultiplier).sp
+                style = readingStyles.author.copy(
+                    color = if (currentSentenceIndex == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                 ),
                 modifier = Modifier.clickable { onDynastyClick(poem.dynasty) }
             )
             Text(
                 text = " · ",
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                    fontSize = (14 * userPreferences.fontSizeMultiplier).sp
+                style = readingStyles.author.copy(
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                 )
             )
             Text(
                 text = poem.author,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    color = if (currentSentenceIndex == 2) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                    fontSize = (14 * userPreferences.fontSizeMultiplier).sp
+                style = readingStyles.author.copy(
+                    color = if (currentSentenceIndex == 2) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
                 ),
                 modifier = Modifier.clickable { onPoetClick(poem.author) }
             )
@@ -356,9 +349,7 @@ fun PoemReader(
                         label = {
                             Text(
                                 text = tag,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = (11 * userPreferences.fontSizeMultiplier).sp
-                                )
+                                style = MaterialTheme.typography.labelSmall
                             )
                         },
                         border = SuggestionChipDefaults.suggestionChipBorder(
@@ -383,10 +374,16 @@ fun PoemReader(
 
         if (isSelectionEnabled) {
             SelectionContainer {
-                PoemBody(poem.content, userPreferences, currentSentenceIndex)
+                PoemContent(
+                    content = poem.content,
+                    currentSentenceIndex = currentSentenceIndex
+                )
             }
         } else {
-            PoemBody(poem.content, userPreferences, currentSentenceIndex)
+            PoemContent(
+                content = poem.content,
+                currentSentenceIndex = currentSentenceIndex
+            )
         }
         
         if (!poem.notes.isNullOrBlank() || !poem.translation.isNullOrBlank() || !poem.intro.isNullOrBlank() || !poem.background.isNullOrBlank()) {
@@ -394,10 +391,10 @@ fun PoemReader(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(modifier = Modifier.height(32.dp))
             
-            InterpretationSection(title = stringResource(R.string.interpretation_notes), content = poem.notes, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier, isSelectionEnabled = isSelectionEnabled)
-            InterpretationSection(title = stringResource(R.string.interpretation_translation), content = poem.translation, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier, isSelectionEnabled = isSelectionEnabled)
-            InterpretationSection(title = stringResource(R.string.interpretation_analysis), content = poem.intro, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier, isSelectionEnabled = isSelectionEnabled)
-            InterpretationSection(title = stringResource(R.string.interpretation_background), content = poem.background, fontSizeMultiplier = userPreferences.fontSizeMultiplier, lineHeightMultiplier = userPreferences.lineHeightMultiplier, isSelectionEnabled = isSelectionEnabled)
+            InterpretationSection(title = stringResource(R.string.interpretation_notes), content = poem.notes, isSelectionEnabled = isSelectionEnabled)
+            InterpretationSection(title = stringResource(R.string.interpretation_translation), content = poem.translation, isSelectionEnabled = isSelectionEnabled)
+            InterpretationSection(title = stringResource(R.string.interpretation_analysis), content = poem.intro, isSelectionEnabled = isSelectionEnabled)
+            InterpretationSection(title = stringResource(R.string.interpretation_background), content = poem.background, isSelectionEnabled = isSelectionEnabled)
         }
 
         Spacer(modifier = Modifier.height(64.dp))
@@ -417,7 +414,7 @@ fun PoemReader(
                 SelectionContainer {
                     Text(
                         text = tune.description.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 24.sp),
+                        style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.verticalScroll(rememberScrollState())
                     )
                 }
@@ -431,55 +428,14 @@ fun PoemReader(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PoemBody(content: String, userPreferences: UserPreferences, currentSentenceIndex: Int?) {
-    // 过滤空行，避免空白段落产生多余间距
-    val paragraphs = content.split("\n").filter { it.isNotBlank() }
-    var globalVerseIndex = 3 // 从 3 开始，因为 0:标题, 1:朝代, 2:作者
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        paragraphs.forEachIndexed { index, paragraph ->
-            // 段（阙）之间留出比句内行距更大的空白，形成明显分隔
-            if (index > 0) {
-                Spacer(modifier = Modifier.height((28 * userPreferences.lineHeightMultiplier).dp))
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.Center,
-                verticalArrangement = Arrangement.spacedBy((12 * userPreferences.lineHeightMultiplier).dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                val verses = extractVerses(paragraph)
-                verses.forEach { verse ->
-                    val isHighlight = currentSentenceIndex == globalVerseIndex
-                    Text(
-                        text = verse.trim(),
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontWeight = if (isHighlight) FontWeight.Normal else FontWeight.Light,
-                            fontSize = (18 * userPreferences.fontSizeMultiplier).sp,
-                            lineHeight = (32 * userPreferences.lineHeightMultiplier).sp,
-                            letterSpacing = 2.sp,
-                            color = if (isHighlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
-                        ),
-                        softWrap = false,
-                        modifier = Modifier.padding(horizontal = 6.dp)
-                    )
-                    globalVerseIndex++
-                }
-            }
-        }
-    }
-}
-
-
 @Composable
 fun InterpretationSection(
     title: String,
     content: String?,
-    fontSizeMultiplier: Float,
-    lineHeightMultiplier: Float,
     isSelectionEnabled: Boolean = true
 ) {
     if (content.isNullOrBlank()) return
+    val readingStyles = LocalReadingTextStyles.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -487,20 +443,15 @@ fun InterpretationSection(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = (16 * fontSizeMultiplier).sp
+            style = readingStyles.interpretationTitle.copy(
+                color = MaterialTheme.colorScheme.primary
             )
         )
         Spacer(modifier = Modifier.height(12.dp))
         val contentText: @Composable () -> Unit = {
             Text(
                 text = content,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    lineHeight = (24 * fontSizeMultiplier * lineHeightMultiplier).sp,
-                    fontSize = (14 * fontSizeMultiplier).sp
-                )
+                style = readingStyles.interpretationBody
             )
         }
         // 仅正文内容可选中复制，标题不可选

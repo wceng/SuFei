@@ -17,11 +17,13 @@ import dev.wceng.sufei.ui.navigation.Collection
 import dev.wceng.sufei.ui.navigation.Detail
 import dev.wceng.sufei.ui.navigation.EntryProviderInstaller
 import dev.wceng.sufei.ui.navigation.Explore
+import dev.wceng.sufei.ui.navigation.FontSize
 import dev.wceng.sufei.ui.navigation.Home
 import dev.wceng.sufei.ui.navigation.NavigationResult
 import dev.wceng.sufei.ui.navigation.Navigator
 import dev.wceng.sufei.ui.navigation.PoetDetail
 import dev.wceng.sufei.ui.navigation.PoetWorks
+import dev.wceng.sufei.ui.navigation.ReadingFont
 import dev.wceng.sufei.ui.navigation.Settings
 import dev.wceng.sufei.ui.navigation.WritePoem
 import dev.wceng.sufei.ui.screens.collection.CollectionScreen
@@ -34,6 +36,8 @@ import dev.wceng.sufei.ui.screens.poet.PoetDetailScreen
 import dev.wceng.sufei.ui.screens.poet.PoetDetailViewModel
 import dev.wceng.sufei.ui.screens.poetworks.PoetWorksScreen
 import dev.wceng.sufei.ui.screens.poetworks.PoetWorksViewModel
+import dev.wceng.sufei.ui.screens.settings.FontSizeScreen
+import dev.wceng.sufei.ui.screens.settings.ReadingFontScreen
 import dev.wceng.sufei.ui.screens.settings.SettingsScreen
 import dev.wceng.sufei.ui.screens.write.WritePoemScreen
 import dev.wceng.sufei.ui.screens.write.WritePoemViewModel
@@ -198,9 +202,48 @@ object ScreensModule {
 
     @IntoSet
     @Provides
-    fun provideSettingsEntry(): EntryProviderInstaller = {
+    fun provideSettingsEntry(navigator: Navigator): EntryProviderInstaller = {
         entry<Settings> {
-            SettingsScreen()
+            SettingsScreen(
+                onReadingFontClick = { navigator.goTo(ReadingFont) },
+                onFontSizeClick = { navigator.goTo(FontSize) }
+            )
+        }
+    }
+
+    @IntoSet
+    @Provides
+    fun provideReadingFontEntry(navigator: Navigator): EntryProviderInstaller = {
+        entry<ReadingFont>(
+            metadata = NavDisplay.transitionSpec {
+                fadeIn(animationSpec = tween(300)) togetherWith fadeOut(animationSpec = tween(300))
+            } + NavDisplay.popTransitionSpec {
+                fadeIn(animationSpec = tween(300)) togetherWith fadeOut(animationSpec = tween(300))
+            } + NavDisplay.predictivePopTransitionSpec {
+                fadeIn(animationSpec = tween(300)) togetherWith fadeOut(animationSpec = tween(300))
+            }
+        ) {
+            ReadingFontScreen(
+                onBack = { navigator.goBack() }
+            )
+        }
+    }
+
+    @IntoSet
+    @Provides
+    fun provideFontSizeEntry(navigator: Navigator): EntryProviderInstaller = {
+        entry<FontSize>(
+            metadata = NavDisplay.transitionSpec {
+                fadeIn(animationSpec = tween(300)) togetherWith fadeOut(animationSpec = tween(300))
+            } + NavDisplay.popTransitionSpec {
+                fadeIn(animationSpec = tween(300)) togetherWith fadeOut(animationSpec = tween(300))
+            } + NavDisplay.predictivePopTransitionSpec {
+                fadeIn(animationSpec = tween(300)) togetherWith fadeOut(animationSpec = tween(300))
+            }
+        ) {
+            FontSizeScreen(
+                onBack = { navigator.goBack() }
+            )
         }
     }
 

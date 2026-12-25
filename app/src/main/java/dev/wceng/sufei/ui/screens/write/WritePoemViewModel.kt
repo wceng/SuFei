@@ -6,6 +6,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.wceng.sufei.R
 import dev.wceng.sufei.data.model.PoemDraft
 import dev.wceng.sufei.data.model.PoemDraftItem
 import dev.wceng.sufei.data.repository.PoemDraftRepository
@@ -123,7 +124,7 @@ class WritePoemViewModel @AssistedInject constructor(
         if (_isSaving.value) return
         if (draft.content.isBlank()) {
             viewModelScope.launch {
-                _events.send(SavePoemEvent.Failure("诗词内容不完整"))
+                _events.send(SavePoemEvent.Failure(R.string.write_poem_incomplete_content))
             }
             return
         }
@@ -177,7 +178,7 @@ class WritePoemViewModel @AssistedInject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _events.send(SavePoemEvent.Failure("保存失败，请重试"))
+                _events.send(SavePoemEvent.Failure(R.string.write_poem_save_failed))
             } finally {
                 _isSaving.value = false
             }
@@ -354,5 +355,5 @@ data class EditingPoem(
 
 sealed interface SavePoemEvent {
     data class Success(val poemId: String) : SavePoemEvent
-    data class Failure(val message: String) : SavePoemEvent
+    data class Failure(val messageRes: Int) : SavePoemEvent
 }

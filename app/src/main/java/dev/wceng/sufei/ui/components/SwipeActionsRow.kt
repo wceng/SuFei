@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.wceng.sufei.ui.theme.SuFeiTheme
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -275,10 +274,11 @@ private fun SwipeActionButton(
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = action.label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center
+            ),
             color = contentColor,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
             maxLines = 1
         )
     }

@@ -51,3 +51,7 @@ fun resolveFontFamily(
 }
 
 val LocalAppFontFamily = staticCompositionLocalOf { NotoSerifSC }
+
+val LocalReadingTextStyles = staticCompositionLocalOf { suFeiReadingTextStyles() }
+
+val LocalEditorTextStyles = staticCompositionLocalOf { suFeiEditorTextStyles() }

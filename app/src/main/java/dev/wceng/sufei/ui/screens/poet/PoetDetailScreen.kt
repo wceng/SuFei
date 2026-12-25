@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -144,7 +143,6 @@ private fun PoetDetailScrollableContent(
                 Text(
                     text = poet.lifetime,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        lineHeight = 22.sp,
                         textAlign = TextAlign.Center
                     ),
                     modifier = Modifier.padding(horizontal = 16.dp)
@@ -201,9 +199,7 @@ private fun PoetDetailScrollableContent(
                         val descriptionText: @Composable () -> Unit = {
                             Text(
                                 text = desc.content,
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    lineHeight = 28.sp
-                                )
+                                style = MaterialTheme.typography.bodyLarge
                             )
                         }
                         if (isSelectionEnabled) {

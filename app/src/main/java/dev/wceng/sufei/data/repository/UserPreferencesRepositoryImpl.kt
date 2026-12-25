@@ -2,6 +2,7 @@ package dev.wceng.sufei.data.repository
 
 import dev.wceng.sufei.data.local.datastore.UserPreferencesDataSource
 import dev.wceng.sufei.data.model.ChineseVariant
+import dev.wceng.sufei.data.model.DarkThemeConfig
 import dev.wceng.sufei.data.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -44,6 +45,10 @@ class UserPreferencesRepositoryImpl @Inject constructor(
 
     override suspend fun setChineseVariant(variant: ChineseVariant) {
         dataSource.setChineseVariant(variant)
+    }
+
+    override suspend fun setDarkThemeConfig(config: DarkThemeConfig) {
+        dataSource.setDarkThemeConfig(config)
     }
 
     override suspend fun updateDailyPoem(poemId: String, timestamp: Long) {

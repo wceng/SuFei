@@ -24,6 +24,8 @@ import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.wceng.sufei.data.model.Poem
 import dev.wceng.sufei.ui.theme.LocalAppFontFamily
+import dev.wceng.sufei.ui.theme.LocalReadingTextStyles
+import dev.wceng.sufei.ui.theme.suFeiReadingTextStyles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -150,7 +152,9 @@ object PoemShareHelper {
         composeView.setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(RENDER_DENSITY, 1f),
-                LocalAppFontFamily provides fontFamily
+                LocalAppFontFamily provides fontFamily,
+                // 分享图片固定使用 1.0 倍阅读样式，避免受 App 全局字号影响导致排版溢出
+                LocalReadingTextStyles provides suFeiReadingTextStyles(fontFamily, 1.0f)
             ) {
                 MaterialTheme(
                     colorScheme = colorScheme,

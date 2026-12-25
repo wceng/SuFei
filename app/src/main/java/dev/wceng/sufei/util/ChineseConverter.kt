@@ -27,7 +27,6 @@ object ChineseConverter {
 }
 
 fun Poem.convert(variant: ChineseVariant): Poem {
-    if (variant == ChineseVariant.SIMPLIFIED) return this
     return this.copy(
         title = ChineseConverter.convert(title, variant),
         author = ChineseConverter.convert(author, variant),
@@ -43,12 +42,10 @@ fun Poem.convert(variant: ChineseVariant): Poem {
 }
 
 fun UserPoem.convert(variant: ChineseVariant): UserPoem {
-    if (variant == ChineseVariant.SIMPLIFIED) return this
     return this.copy(poem = poem.convert(variant))
 }
 
 fun Poet.convert(variant: ChineseVariant): Poet {
-    if (variant == ChineseVariant.SIMPLIFIED) return this
     return this.copy(
         name = ChineseConverter.convert(name, variant),
         dynasty = ChineseConverter.convert(dynasty, variant),

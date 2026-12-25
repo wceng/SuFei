@@ -5,27 +5,29 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.core.view.WindowCompat
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import dev.wceng.sufei.data.model.UserPreferences
-import dev.wceng.sufei.widget.DailyPoemWidgetReceiver
-import dev.wceng.sufei.data.repository.CustomFontRepository
+import dev.wceng.sufei.data.model.DarkThemeConfig
 import dev.wceng.sufei.data.repository.ImportState
-import dev.wceng.sufei.data.repository.UserPreferencesRepository
+import dev.wceng.sufei.ui.MainUiState
+import dev.wceng.sufei.ui.MainViewModel
 import dev.wceng.sufei.ui.SuFeiApp
-import dev.wceng.sufei.ui.navigation.EntryProviderInstaller
 import dev.wceng.sufei.ui.navigation.Detail
+import dev.wceng.sufei.ui.navigation.EntryProviderInstaller
 import dev.wceng.sufei.ui.navigation.Explore
 import dev.wceng.sufei.ui.navigation.Navigator
-import dev.wceng.sufei.ui.screens.splash.SplashScreen
-import dev.wceng.sufei.ui.screens.splash.SplashViewModel
+import dev.wceng.sufei.ui.screens.splash.SplashContent
 import dev.wceng.sufei.ui.theme.SuFeiTheme
+import dev.wceng.sufei.widget.DailyPoemWidgetReceiver
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -39,12 +41,7 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var entryProviderScopes: Set<@JvmSuppressWildcards EntryProviderInstaller>
 
-    // 直接注入用户偏好仓库
-    @Inject
-    lateinit var userPreferencesRepository: UserPreferencesRepository
-
-    @Inject
-    lateinit var customFontRepository: CustomFontRepository
+    private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -54,37 +51,57 @@ class MainActivity : AppCompatActivity() {
         handleIntent(intent)
 
         setContent {
-            // 直接从仓库收集用户偏好流
-            val userPreferences by userPreferencesRepository.userPreferences
-                .collectAsState(initial = UserPreferences())
-            val customFonts by customFontRepository.customFonts
-                .collectAsState(initial = emptyList())
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-            SuFeiTheme(
-                dynamicColor = userPreferences.useDynamicColor,
-                fontFamilyId = userPreferences.fontFamilyId,
-                customFonts = customFonts
-            ) {
-                val splashViewModel: SplashViewModel = hiltViewModel()
-                val importState by splashViewModel.importState.collectAsState()
+            when (val state = uiState) {
+                MainUiState.Loading -> {
+                    // 偏好尚未加载完成，保持与系统闪屏一致的品牌启动画面
+                    SuFeiTheme(dynamicColor = false) {
+                        SplashContent(importState = ImportState.Idle)
+                    }
+                }
 
-                if (importState is ImportState.Success) {
-                    LaunchedEffect(Unit) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                            GlanceAppWidgetManager(this@MainActivity)
-                                .setWidgetPreviews(
-                                    DailyPoemWidgetReceiver::class,
-                                )
+                is MainUiState.Ready -> {
+                    val darkTheme = when (state.darkThemeConfig) {
+                        DarkThemeConfig.FOLLOW_SYSTEM -> isSystemInDarkTheme()
+                        DarkThemeConfig.LIGHT -> false
+                        DarkThemeConfig.DARK -> true
+                    }
+
+                    // 强制亮色/暗色时同步系统栏图标颜色
+                    SideEffect {
+                        WindowCompat.getInsetsController(window, window.decorView).apply {
+                            isAppearanceLightStatusBars = !darkTheme
+                            isAppearanceLightNavigationBars = !darkTheme
                         }
                     }
 
-                    // 使用注入的单例 navigator，确保全站状态同步
-                    SuFeiApp(
-                        navigator = navigator,
-                        entryProviderScopes = entryProviderScopes
-                    )
-                } else {
-                    SplashScreen(onInitComplete = {})
+                    SuFeiTheme(
+                        darkTheme = darkTheme,
+                        dynamicColor = state.useDynamicColor,
+                        fontFamilyId = state.fontFamilyId,
+                        customFonts = state.customFonts,
+                        fontSizeMultiplier = state.fontSizeMultiplier
+                    ) {
+                        if (state.importState is ImportState.Success) {
+                            LaunchedEffect(Unit) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                                    GlanceAppWidgetManager(this@MainActivity)
+                                        .setWidgetPreviews(
+                                            DailyPoemWidgetReceiver::class,
+                                        )
+                                }
+                            }
+
+                            // 使用注入的单例 navigator，确保全站状态同步
+                            SuFeiApp(
+                                navigator = navigator,
+                                entryProviderScopes = entryProviderScopes
+                            )
+                        } else {
+                            SplashContent(importState = state.importState)
+                        }
+                    }
                 }
             }
         }

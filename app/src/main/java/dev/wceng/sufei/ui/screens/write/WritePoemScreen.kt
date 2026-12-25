@@ -66,6 +66,7 @@ import dev.wceng.sufei.ui.components.SwipeAction
 import dev.wceng.sufei.ui.components.SwipeActionsRow
 import dev.wceng.sufei.ui.theme.FeihongColor
 import dev.wceng.sufei.ui.theme.LocalAppFontFamily
+import dev.wceng.sufei.ui.theme.LocalEditorTextStyles
 import dev.wceng.sufei.util.ChineseConverter
 import kotlinx.coroutines.launch
 
@@ -302,6 +303,7 @@ fun PoemCell(
         label = "cellBackgroundColor"
     )
 
+    val editorStyles = LocalEditorTextStyles.current
     Box(
         modifier = modifier
             .size(cellSize)
@@ -321,8 +323,7 @@ fun PoemCell(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(2.dp),
-                style = TextStyle(
-                    fontSize = 10.sp,
+                style = editorStyles.pattern.copy(
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = patternAlpha)
                 )
             )
@@ -331,9 +332,7 @@ fun PoemCell(
         // 单字展示（隐藏输入框负责实际输入）
         Text(
             text = text,
-            style = TextStyle(
-                fontFamily = LocalAppFontFamily.current,
-                fontSize = 20.sp,
+            style = editorStyles.cell.copy(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -343,6 +342,7 @@ fun PoemCell(
 
 @Composable
 fun PunctuationSlot(text: String, onClick: () -> Unit, size: Dp = 36.dp) {
+    val editorStyles = LocalEditorTextStyles.current
     Box(
         modifier = Modifier
             .size(size)
@@ -351,10 +351,7 @@ fun PunctuationSlot(text: String, onClick: () -> Unit, size: Dp = 36.dp) {
     ) {
         Text(
             text = text.ifEmpty { "·" },
-            style = TextStyle(
-                fontFamily = LocalAppFontFamily.current,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+            style = editorStyles.punctuation.copy(
                 color = if (text.isEmpty())
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
                 else
@@ -371,6 +368,7 @@ private fun PunctMenuItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val editorStyles = LocalEditorTextStyles.current
     Box(
         modifier = Modifier
             .size(28.dp)
@@ -386,10 +384,7 @@ private fun PunctMenuItem(
     ) {
         Text(
             text = text,
-            style = TextStyle(
-                fontFamily = LocalAppFontFamily.current,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
+            style = editorStyles.punctMenuItem.copy(
                 color = if (isSelected)
                     MaterialTheme.colorScheme.primary
                 else
@@ -569,10 +564,12 @@ private fun TunePickerSheet(
         ) {
             Text(
                 text = stringResource(R.string.write_poem_select_tune),
-                fontFamily = LocalAppFontFamily.current,
-                fontSize = 20.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontFamily = LocalAppFontFamily.current,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 16.dp, bottom = 12.dp)
@@ -607,12 +604,14 @@ private fun TunePickerSheet(
                         headlineContent = {
                             Text(
                                 text = stringResource(tune.nameRes),
-                                fontFamily = LocalAppFontFamily.current,
-                                fontSize = 18.sp,
-                                color = if (isSelected)
-                                    MaterialTheme.colorScheme.primary
-                                else
-                                    MaterialTheme.colorScheme.onSurface
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontFamily = LocalAppFontFamily.current,
+                                    fontWeight = FontWeight.Normal,
+                                    color = if (isSelected)
+                                        MaterialTheme.colorScheme.primary
+                                    else
+                                        MaterialTheme.colorScheme.onSurface
+                                )
                             )
                         },
                         supportingContent = {
@@ -692,10 +691,12 @@ private fun DraftPickerSheet(
         ) {
             Text(
                 text = stringResource(R.string.write_poem_drafts),
-                fontFamily = LocalAppFontFamily.current,
-                fontSize = 20.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontFamily = LocalAppFontFamily.current,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 16.dp, bottom = 12.dp)
@@ -758,9 +759,11 @@ private fun DraftPickerSheet(
                                 headlineContent = {
                                     Text(
                                         text = draft.title.ifBlank { titlePlaceholder },
-                                        fontFamily = LocalAppFontFamily.current,
-                                        fontSize = 17.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFamily = LocalAppFontFamily.current,
+                                            fontWeight = FontWeight.Normal,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
                                     )
                                 },
                                 supportingContent = {
@@ -917,7 +920,7 @@ private fun SavePoemBottomSheet(
                     OutlinedTextField(
                         value = tagSearchQuery,
                         onValueChange = { tagSearchQuery = it },
-                        placeholder = { Text(stringResource(R.string.action_search), fontFamily = LocalAppFontFamily.current, fontSize = 14.sp) },
+                        placeholder = { Text(stringResource(R.string.action_search), fontFamily = LocalAppFontFamily.current) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
                         trailingIcon = {
                             if (tagSearchQuery.isNotEmpty()) {
@@ -965,9 +968,10 @@ private fun SavePoemBottomSheet(
                                         ) {
                                             Text(
                                                 text = selectedTag,
-                                                fontFamily = LocalAppFontFamily.current,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Medium
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontFamily = LocalAppFontFamily.current,
+                                                    fontWeight = FontWeight.Medium
+                                                )
                                             )
                                             Icon(
                                                 Icons.Default.Clear,
@@ -1059,10 +1063,11 @@ private fun SavePoemBottomSheet(
                     } else {
                         stringResource(R.string.write_poem_save)
                     },
-                    fontFamily = LocalAppFontFamily.current,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onPrimary
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = LocalAppFontFamily.current,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
                 )
             }
         }
@@ -1113,7 +1118,7 @@ fun WritePoemScreen(
     var showTunePicker by remember { mutableStateOf(false) }
     var showDraftSheet by remember { mutableStateOf(false) }
     var showSaveDrawer by remember { mutableStateOf(false) }
-    var saveError by remember { mutableStateOf<String?>(null) }
+    var saveErrorRes by remember { mutableStateOf<Int?>(null) }
 
     val isSaving by viewModel.isSaving.collectAsState()
     val allTags by viewModel.allTags.collectAsState()
@@ -1125,11 +1130,11 @@ fun WritePoemScreen(
             when (event) {
                 is SavePoemEvent.Success -> {
                     showSaveDrawer = false
-                    saveError = null
+                    saveErrorRes = null
                     onSaved(event.poemId)
                 }
                 is SavePoemEvent.Failure -> {
-                    saveError = event.message
+                    saveErrorRes = event.messageRes
                 }
             }
         }
@@ -1237,7 +1242,7 @@ fun WritePoemScreen(
 
     val saveContent: (String, String, String, List<String>) -> Unit = { title, dynasty, author, tags ->
         val fullContent = buildContentText(parsed, chars, puncts)
-        saveError = null
+        saveErrorRes = null
         viewModel.savePoem(
             PoemDraft(
                 title = title,
@@ -1269,7 +1274,6 @@ fun WritePoemScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )
                     }
                 },
@@ -1316,7 +1320,7 @@ fun WritePoemScreen(
                             }
                         }
                         else -> {
-                            saveError = null
+                            saveErrorRes = null
                             showSaveDrawer = true
                         }
                     }
@@ -1495,13 +1499,13 @@ fun WritePoemScreen(
             onMetadataChange = viewModel::updateMetadata,
             onDismiss = {
                 showSaveDrawer = false
-                saveError = null
+                saveErrorRes = null
             },
             onConfirm = { title, dynasty, author, tags ->
                 saveContent(title, dynasty, author, tags)
             },
             isSaving = isSaving,
-            errorMessage = saveError
+            errorMessage = saveErrorRes?.let { stringResource(it) }
         )
     }
 }
